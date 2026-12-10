@@ -280,7 +280,7 @@ document.addEventListener('touchend', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '44';
+const APP_VERSION = '45';
 const APP_VERSION_DATE = 'Dec 9, 2026';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 let SB_URL = localStorage.getItem('gigi_sb_url') || '';
@@ -771,7 +771,11 @@ function saveSupabaseConfig(){
 // ── DASHBOARD ─────────────────────────────────────────────
 function renderDash(){
   const inv=S.inventario, lst=S.listagem;
-  const totalMercadoria=inv.reduce((s,i)=>s+(parseFloat(i.valorPago)||0),0);
+  // Mercadoria: peças avulsas pelo valor pago + lotes pelo valor TOTAL desde a criação
+  // (independe de quantas peças já foram lançadas ou ficaram de fora por defeito/uso próprio)
+  const loteIds=new Set(S.lotes.map(l=>l.id));
+  const totalMercadoria=inv.filter(i=>!loteIds.has(i.loteId)).reduce((s,i)=>s+(parseFloat(i.valorPago)||0),0)
+    + S.lotes.reduce((s,l)=>s+(parseFloat(l.valorTotal)||0),0);
   const totalFixos=S.gastos.filter(g=>g.categoria==='fixo'||!g.categoria).reduce((s,g)=>s+(parseFloat(g.valor)||0),0);
   const totalInsumos=S.gastos.filter(g=>g.categoria==='insumo').reduce((s,g)=>s+(parseFloat(g.valor)||0),0);
   const totalInvestido=totalMercadoria+totalFixos+totalInsumos;
@@ -2711,8 +2715,8 @@ function renderLotes(){
     const vendidos=itens.filter(i=>getSV(i.sku)==='Vendido');
     const receita=vendidos.reduce((s,i)=>s+getVV(i.sku),0);
     const emb=vendidos.reduce((s,i)=>s+getEmb(i.sku),0);
-    // Base = custo das peças lançadas (peça não lançada conta como "paga por fora")
-    const base=itens.length*loteCusto(l);
+    // Base = valor total do lote (é o que saiu do bolso, lançada ou não)
+    const base=total;
     const resultado=receita-emb-base;
     const pctRec=base>0?Math.min(100,Math.max(0,(receita-emb)/base*100)):0;
     const faltam=ef-itens.length;
@@ -2734,7 +2738,7 @@ function renderLotes(){
         <div class="metric"><div class="mlbl">Vendidas</div><div class="mval">${vendidos.length}</div></div>
       </div>
       <div style="font-size:12px;color:var(--text2);margin-bottom:4px;display:flex;justify-content:space-between">
-        <span>Recuperado do custo das lançadas: <b>${pctRec.toFixed(0)}%</b></span>
+        <span>Recuperado do valor pago: <b>${pctRec.toFixed(0)}%</b></span>
         <span class="${resultado>=0?'pos':'neg'}">${resultado>=0?'Lucro':'Falta'}: ${fm(Math.abs(resultado))}</span>
       </div>
       <div style="height:6px;background:var(--bg2);border-radius:3px;overflow:hidden;margin-bottom:10px"><div style="height:100%;width:${pctRec}%;background:var(--coral-400)"></div></div>
