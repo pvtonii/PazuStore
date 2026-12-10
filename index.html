@@ -280,14 +280,14 @@ document.addEventListener('touchend', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '43';
-const APP_VERSION_DATE = 'Nov 1, 2026';
+const APP_VERSION = '44';
+const APP_VERSION_DATE = 'Dec 9, 2026';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 let SB_URL = localStorage.getItem('gigi_sb_url') || '';
 let SB_KEY = localStorage.getItem('gigi_sb_key') || '';
 const LS = 'gigi_shop_v3';
 let S = {
-  inventario:[], listagem:[], gastos:[], insumos:[],
+  inventario:[], listagem:[], gastos:[], insumos:[], lotes:[],
   config:{
     categorias:['Eletrônicos','Roupas','Calçados','Acessórios','Decoração','Brinquedos','Geral'],
     locaisCompra:['State Sale','Goodwill','Próprio','Salvation Army','Outros'],
@@ -300,6 +300,8 @@ let S = {
 };
 let tab='dashboard', invF='Todos', lstF='Todos', invQ='', lstQ='', invStatus='Todos', invSort='recente', gastosTab='fixos', invSexo='Todos', gastosFQ='', gastosFSort='recente', relTab='performance', estoqueQ='', relMetricMes='count', relMetricSemana='count', relPlatPer='todos', calMes=(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))(new Date());
 try{ const s=localStorage.getItem(LS); if(s) S=JSON.parse(s); }catch(e){}
+if(!Array.isArray(S.lotes)) S.lotes=[];
+let ultimoLote='';
 function saveL(){ try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){} }
 
 // ── TOAST ──────────────────────────────────────────────────
@@ -362,6 +364,16 @@ async function sbUpsert(table, data){
   if(!r.ok) throw new Error(await r.text());
 }
 
+// Atualiza várias linhas de uma vez (ex: todas as peças de um lote) — um request só
+async function sbPatch(table, col, val, data){
+  const r=await fetch(SB_URL+'/rest/v1/'+table+'?'+col+'=eq.'+encodeURIComponent(val), {
+    method:'PATCH',
+    headers:{ ...sbHeaders(), 'Prefer':'return=minimal' },
+    body: JSON.stringify(data),
+  });
+  if(!r.ok) throw new Error(await r.text());
+}
+
 async function sbDelete(table, col, val){
   const r=await fetch(SB_URL+'/rest/v1/'+table+'?'+col+'=eq.'+encodeURIComponent(val), {
     method:'DELETE',
@@ -375,12 +387,14 @@ async function syncFromSupabase(silent){
   setSyncUI('syncing','lendo');
   console.log('[sync] Iniciando sincronização...');
   try{
-    const [invRaw, lstRaw, gastosRaw, insumosRaw, cfgRaw] = await Promise.all([
+    const [invRaw, lstRaw, gastosRaw, insumosRaw, cfgRaw, lotesRaw] = await Promise.all([
       sbGet('inventario','select=*&order=created_at.asc'),
       sbGet('listagem','select=*&order=created_at.asc'),
       sbGet('gastos','select=*&order=data.desc'),
       sbGet('insumos','select=*&order=nome.asc'),
       sbGet('config','select=*'),
+      // lotes é opcional: se a tabela ainda não existir no Supabase, o resto do sync segue normal
+      sbGet('lotes','select=*').catch(e=>{ console.warn('[sync] lotes indisponível:', e.message); return null; }),
     ]);
     console.log('[sync] Recebidos:', {
       inv: invRaw?.length, lst: lstRaw?.length, gastos: gastosRaw?.length,
@@ -410,10 +424,12 @@ async function syncFromSupabase(silent){
       });
     }
 
-    const mudou = JSON.stringify([S.inventario,S.listagem,S.gastos,S.insumos,S.config])
-      !== JSON.stringify([novoInv,novoLst,novoGastos,novoInsumos,novoConfig]);
+    const novoLotes = lotesRaw || S.lotes;
 
-    S.inventario=novoInv; S.listagem=novoLst; S.gastos=novoGastos; S.insumos=novoInsumos; S.config=novoConfig;
+    const mudou = JSON.stringify([S.inventario,S.listagem,S.gastos,S.insumos,S.config,S.lotes])
+      !== JSON.stringify([novoInv,novoLst,novoGastos,novoInsumos,novoConfig,novoLotes]);
+
+    S.inventario=novoInv; S.listagem=novoLst; S.gastos=novoGastos; S.insumos=novoInsumos; S.config=novoConfig; S.lotes=novoLotes;
     saveL();
 
     // Sync automático (silent) não deve interromper o usuário no meio de uma
@@ -486,6 +502,12 @@ async function pushDeleteInsumo(id){
   if(!SB_URL||!SB_KEY) return;
   setSyncUI('syncing','salvando');
   try{ await sbDelete('insumos','id',id); setSyncUI('ok','salvo'); }
+  catch(e){ syncErr(e); }
+}
+async function pushPatch(table, col, val, data){
+  if(!SB_URL||!SB_KEY) return;
+  setSyncUI('syncing','salvando');
+  try{ await sbPatch(table,col,val,data); setSyncUI('ok','salvo'); }
   catch(e){ syncErr(e); }
 }
 async function pushDelete(table, id){
@@ -658,12 +680,12 @@ function go(t){
   tab=t;
   // "Mais" tab: ativa quando estamos em gastos, relatorios ou config (filhos do drawer)
   document.querySelectorAll('.tab').forEach(el=>{
-    const inMais=['gastos','relatorios','calendario','config'].includes(t);
+    const inMais=['gastos','lotes','relatorios','calendario','config'].includes(t);
     if(el.dataset.tab==='mais') el.classList.toggle('active', inMais);
     else el.classList.toggle('active', el.dataset.tab===t);
   });
   const fab=document.getElementById('fab');
-  fab.style.display=(t==='inventario'||t==='listagem'||t==='gastos')?'flex':'none';
+  fab.style.display=(t==='inventario'||t==='listagem'||t==='gastos'||t==='lotes')?'flex':'none';
   render();
 }
 function openMaisDrawer(){
@@ -672,6 +694,8 @@ function openMaisDrawer(){
   const html=`
     <div class="drawer-bg" onclick="closeMaisDrawer()" ontouchmove="event.preventDefault()"></div>
     <div class="drawer">
+      ${item('lotes','Lotes de compra','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>')}
+      <div class="drawer-sep"></div>
       ${item('gastos','Gastos','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>')}
       <div class="drawer-sep"></div>
       ${item('relatorios','Relatórios','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-5"/></svg>')}
@@ -692,6 +716,7 @@ function closeMaisDrawer(){
 function fabAction(){
   if(tab==='inventario') openInvModal();
   else if(tab==='listagem') openLstModal();
+  else if(tab==='lotes') openLoteModal();
   else if(tab==='gastos'){
     if(gastosTab==='insumos') openInsumoModal();
     else openGastoModal();
@@ -708,6 +733,7 @@ function render(){
   else if(tab==='gastos') c.innerHTML=renderGastos();
   else if(tab==='relatorios') c.innerHTML=renderRel();
   else if(tab==='calendario') c.innerHTML=renderCal();
+  else if(tab==='lotes') c.innerHTML=renderLotes();
   else if(tab==='envios') c.innerHTML=renderEnvios();
   else c.innerHTML=renderCfg();
 }
@@ -1265,7 +1291,7 @@ function renderInv(){
               <div class="iname">${i.nome}${i.sexo?` <span class="badge bg-${i.sexo==='F'?'pink':i.sexo==='M'?'teal':'gray'}" style="font-size:10px;margin-left:4px">${i.sexo}</span>`:''} ${retBadge(i.sku,{small:true})}</div>
               <div class="isub" style="margin-bottom:6px">${locBadge(i.sku)}<span>${i.categoria||'—'}</span><span>${i.estadoCompra||'—'}</span></div>
               <div class="isub">
-                <span>Pago: <b>${fm(i.valorPago)}</b></span>
+                <span>Pago: <b>${fm(i.valorPago)}</b>${(()=>{const l=i.loteId&&S.lotes.find(x=>x.id===i.loteId);return l?` <span style="opacity:.7">· 📦 ${esc(loteNome(l))}</span>`:''})()}</span>
                 ${vv?`<span>Vendido: <b>${fm(vv)}</b></span>`:''}
                 ${emb?`<span>Emb: <b>${fm(emb)}</b></span>`:''}
                 ${vv?`<span class="${lucro>=0?'pos':'neg'}">Lucro: ${fm(lucro)} (${mg.toFixed(0)}%)</span>`:''}
@@ -2641,6 +2667,165 @@ function selectAC(inputId,dropId,hiddenId,sku,nome){
   // preenche plataforma se já tiver listagem para esse SKU
 }
 
+// ── LOTES ─────────────────────────────────────────────────
+// Lote = uma compra de várias peças por um valor total (ex: 50 peças por $99.50).
+// Custo de cada peça = valorTotal ÷ qtdPecas, fixo. Peça com defeito ou que ficou pra uso
+// próprio não muda o custo das outras — o lote só fica incompleto (ex: 49 de 50 lançadas).
+function loteEfetivas(l){ return Math.max(0,parseInt(l.qtdPecas)||0); }
+function loteCusto(l){ const n=loteEfetivas(l); return n>0?(parseFloat(l.valorTotal)||0)/n:0; }
+function loteCustoStr(l){ return (Math.round(loteCusto(l)*100)/100).toFixed(2); }
+function loteItens(id){ return S.inventario.filter(i=>i.loteId===id); }
+function loteNome(l){ return l.nome || `${l.localCompra||'Lote'} ${l.dataCompra?l.dataCompra.slice(8,10)+'/'+l.dataCompra.slice(5,7):''}`.trim(); }
+function lotesOrdenados(){ return [...S.lotes].sort((a,b)=>(b.dataCompra||'').localeCompare(a.dataCompra||'')||String(b.id).localeCompare(String(a.id))); }
+// Lote sugerido pra peça nova: o último usado, ou o mais recente que ainda tem peças pra lançar
+function loteSugerido(){
+  const temVaga=l=>l && loteItens(l.id).length<loteEfetivas(l);
+  const ult=S.lotes.find(l=>l.id===ultimoLote);
+  if(temVaga(ult)) return ult.id;
+  const l=lotesOrdenados().find(temVaga);
+  return l?l.id:'';
+}
+// Regrava o valorPago de todas as peças do lote (local + Supabase num request só).
+// Só acontece quando o lote é editado (ex: corrigiu o total ou a qtd digitados errado).
+async function recalcLote(id){
+  const l=S.lotes.find(x=>x.id===id); if(!l) return;
+  const v=loteCustoStr(l);
+  const itens=loteItens(id);
+  itens.forEach(i=>{ i.valorPago=v; });
+  saveL();
+  if(itens.length) await pushPatch('inventario','loteId',id,{valorPago:v});
+}
+
+function renderLotes(){
+  const lotes=lotesOrdenados();
+  if(!lotes.length) return `
+    <div class="card" style="padding:24px 14px;text-align:center">
+      <div style="font-size:32px;margin-bottom:8px">📦</div>
+      <div style="font-weight:500;margin-bottom:6px">Nenhum lote ainda</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:14px">Comprou várias peças de uma vez? Crie um lote com o valor total e a quantidade — o custo de cada peça é calculado sozinho, e se alguma tiver defeito, o app redistribui.</div>
+      <button class="btn btn-primary" onclick="openLoteModal()">+ Novo lote</button>
+    </div>`;
+  return lotes.map(l=>{
+    const itens=loteItens(l.id), ef=loteEfetivas(l);
+    const total=parseFloat(l.valorTotal)||0;
+    const vendidos=itens.filter(i=>getSV(i.sku)==='Vendido');
+    const receita=vendidos.reduce((s,i)=>s+getVV(i.sku),0);
+    const emb=vendidos.reduce((s,i)=>s+getEmb(i.sku),0);
+    // Base = custo das peças lançadas (peça não lançada conta como "paga por fora")
+    const base=itens.length*loteCusto(l);
+    const resultado=receita-emb-base;
+    const pctRec=base>0?Math.min(100,Math.max(0,(receita-emb)/base*100)):0;
+    const faltam=ef-itens.length;
+    return `<div class="card" style="padding:14px;margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+        <div style="min-width:0">
+          <div style="font-weight:600;font-size:15px">📦 ${esc(loteNome(l))}</div>
+          <div class="isub" style="margin-top:2px"><span>${esc(l.localCompra||'—')}</span><span>${l.dataCompra||'—'}</span></div>
+        </div>
+        <div style="display:flex;gap:4px;flex-shrink:0">
+          <button class="btn btn-sm" onclick="openLoteModal('${l.id}')" style="padding:4px 8px">✏️</button>
+          <button class="btn btn-sm btn-danger" onclick="delLote('${l.id}')" style="padding:4px 8px">🗑</button>
+        </div>
+      </div>
+      <div class="mgrid" style="margin:12px 0 10px">
+        <div class="metric"><div class="mlbl">Custo por peça</div><div class="mval">${fm(loteCusto(l))}</div></div>
+        <div class="metric"><div class="mlbl">Total pago</div><div class="mval">${fm(total)}</div></div>
+        <div class="metric"><div class="mlbl">Lançadas</div><div class="mval">${itens.length} <span style="font-size:13px;color:var(--text2)">de ${ef}</span></div></div>
+        <div class="metric"><div class="mlbl">Vendidas</div><div class="mval">${vendidos.length}</div></div>
+      </div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:4px;display:flex;justify-content:space-between">
+        <span>Recuperado do custo das lançadas: <b>${pctRec.toFixed(0)}%</b></span>
+        <span class="${resultado>=0?'pos':'neg'}">${resultado>=0?'Lucro':'Falta'}: ${fm(Math.abs(resultado))}</span>
+      </div>
+      <div style="height:6px;background:var(--bg2);border-radius:3px;overflow:hidden;margin-bottom:10px"><div style="height:100%;width:${pctRec}%;background:var(--coral-400)"></div></div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:10px">
+        ${faltam>0?`Faltam ${faltam} pra lançar`:faltam<0?`<span class="neg">${-faltam} lançada${-faltam>1?'s':''} a mais que o lote</span>`:'Todas lançadas ✅'}
+      </div>
+      <button class="btn btn-primary btn-sm" style="width:100%" onclick="openInvModal(null,'${l.id}')">+ Lançar peça</button>
+    </div>`;
+  }).join('');
+}
+
+function openLoteModal(id){
+  const e=id?S.lotes.find(l=>l.id===id):null, c=S.config;
+  const hoje=new Date(); const hojeStr=hoje.getFullYear()+'-'+String(hoje.getMonth()+1).padStart(2,'0')+'-'+String(hoje.getDate()).padStart(2,'0');
+  document.getElementById('mc').innerHTML=`
+    <div class="mbg" onclick="if(event.target===this)cm()">
+      <div class="modal">
+        <div class="mhdr"><h2>${e?'Editar lote':'Novo lote'}</h2><button class="xbtn" onclick="cm()">×</button></div>
+        <label>Nome <span style="color:var(--text2);font-weight:400">(opcional)</span></label>
+        <div class="ifield"><input id="lt_nome" value="${e?esc(e.nome):''}" placeholder="Ex: Goodwill bins 1/12"/>${iclear('lt_nome')}</div>
+        <div class="form-row">
+          <div><label>Data da compra</label><input type="date" id="lt_data" value="${e?e.dataCompra||'':hojeStr}"/></div>
+          <div><label>Local de compra</label><select id="lt_loc">${c.locaisCompra.map(x=>`<option ${e&&e.localCompra===x?'selected':''}>${x}</option>`).join('')}</select></div>
+        </div>
+        <div class="form-row">
+          <div><label>Valor total pago ($)</label><input type="number" id="lt_total" value="${e?e.valorTotal:''}" placeholder="0.00" step="0.01" oninput="updLotePreview()"/></div>
+          <div><label>Qtd de peças</label><input type="number" id="lt_qtd" value="${e?e.qtdPecas:''}" placeholder="50" step="1" min="1" oninput="updLotePreview()"/></div>
+        </div>
+        <div class="metric" style="margin-top:10px;text-align:center">
+          <div class="mlbl">Custo por peça</div>
+          <div class="mval" id="lt_preview">—</div>
+        </div>
+        ${e&&loteItens(e.id).length?`<div style="font-size:12px;color:var(--text2);margin-top:8px">As ${loteItens(e.id).length} peças já lançadas deste lote são atualizadas ao salvar.</div>`:''}
+        <button class="btn btn-primary" style="width:100%;margin-top:12px" onclick="saveLote('${e?e.id:''}')">Salvar</button>
+      </div>
+    </div>`;
+  updLotePreview();
+}
+function updLotePreview(){
+  const el=document.getElementById('lt_preview'); if(!el) return;
+  const t=parseFloat(document.getElementById('lt_total').value)||0;
+  const n=parseInt(document.getElementById('lt_qtd').value)||0;
+  el.textContent=(t>0&&n>0)?fm(t/n):'—';
+}
+async function saveLote(id){
+  const total=parseFloat(document.getElementById('lt_total').value);
+  const qtd=parseInt(document.getElementById('lt_qtd').value);
+  if(!(total>=0) || isNaN(total)){ toast('Informe o valor total pago','error'); return; }
+  if(!(qtd>0)){ toast('Informe a quantidade de peças','error'); return; }
+  const lote={
+    id: id||('LT-'+Date.now()),
+    nome: document.getElementById('lt_nome').value.trim(),
+    dataCompra: document.getElementById('lt_data').value,
+    localCompra: document.getElementById('lt_loc').value,
+    valorTotal: total,
+    qtdPecas: qtd,
+  };
+  S.lotes=S.lotes.filter(l=>l.id!==lote.id); S.lotes.push(lote);
+  if(!id) ultimoLote=lote.id;
+  saveL(); cm(); render();
+  await pushUpsert('lotes',lote);
+  if(id) await recalcLote(id);
+  toast(id?`Lote atualizado · ${fm(loteCusto(lote))} por peça`:`Lote criado · ${fm(loteCusto(lote))} por peça`,'success');
+}
+async function delLote(id){
+  const l=S.lotes.find(x=>x.id===id); if(!l) return;
+  const n=loteItens(id).length;
+  if(!confirm(`Remover o lote "${loteNome(l)}"?${n?`\n\nAs ${n} peças lançadas continuam no inventário com o valor atual (${fm(loteCusto(l))}), só deixam de estar ligadas ao lote.`:''}`)) return;
+  loteItens(id).forEach(i=>{ i.loteId=null; });
+  S.lotes=S.lotes.filter(x=>x.id!==id);
+  saveL(); render();
+  if(n) await pushPatch('inventario','loteId',id,{loteId:null});
+  await pushDelete('lotes',id);
+  toast('Lote removido','warn');
+}
+// Ao escolher um lote no cadastro da peça: trava o valor e puxa data/local do lote
+function onInvLote(){
+  const id=document.getElementById('f_lote').value;
+  const pago=document.getElementById('f_pago');
+  const l=S.lotes.find(x=>x.id===id);
+  if(l){
+    pago.value=loteCustoStr(l); pago.readOnly=true;
+    pago.style.cssText='background:var(--bg2);color:var(--text2);cursor:not-allowed';
+    if(l.dataCompra) document.getElementById('f_data').value=l.dataCompra;
+    const loc=document.getElementById('f_loc');
+    if(l.localCompra && [...loc.options].some(o=>o.value===l.localCompra)) loc.value=l.localCompra;
+  }else{
+    pago.readOnly=false; pago.style.cssText='';
+  }
+}
+
 // ── CRUD INV ──────────────────────────────────────────────
 async function delInv(sku){
   if(!confirm('Remover item?')) return;
@@ -2650,13 +2835,22 @@ async function delInv(sku){
   saveL(); render(); await pushDelete('inventario',sku);
   toast(`"${nome}" removido`,'warn');
 }
-function openInvModal(item){
+function openInvModal(item, loteIdIni){
   const e=item||null, c=S.config;
+  // Lote: na edição usa o da peça; peça nova usa o pedido (botão "Lançar peça") ou o sugerido
+  const loteSel = e ? (e.loteId||'') : (loteIdIni || loteSugerido());
+  const loteOpts = lotesOrdenados();
   const sexoOpts=[{v:'',l:'— Não aplicável'},{v:'F',l:'F · Feminino'},{v:'M',l:'M · Masculino'},{v:'U',l:'U · Unissex'}];
   document.getElementById('mc').innerHTML=`
     <div class="mbg" onclick="if(event.target===this)cm()">
       <div class="modal">
         <div class="mhdr"><h2>${e?'Editar item':'Novo item'}</h2><button class="xbtn" onclick="cm()">×</button></div>
+        ${S.lotes.length?`
+        <label>Lote de compra</label>
+        <select id="f_lote" onchange="onInvLote()">
+          <option value="">— Sem lote (valor digitado)</option>
+          ${loteOpts.map(l=>`<option value="${l.id}" ${l.id===loteSel?'selected':''}>📦 ${esc(loteNome(l))} · ${fm(loteCusto(l))}/peça · ${loteItens(l.id).length}/${loteEfetivas(l)}</option>`).join('')}
+        </select>`:''}
         <label>Nome do item</label>
         <div class="ifield"><input id="f_nome" value="${e?esc(e.nome):''}" placeholder="Ex: Blusa jeans"/>${iclear('f_nome')}</div>
         <div class="form-row">
@@ -2685,6 +2879,7 @@ function openInvModal(item){
         <button class="btn btn-primary" style="width:100%;margin-top:12px" onclick="saveInv('${e?e.sku:''}')">Salvar</button>
       </div>
     </div>`;
+  if(document.getElementById('f_lote')) onInvLote();
 }
 function openInvModalObj(i){ openInvModal(i); }
 async function saveInv(editSku){
@@ -2702,6 +2897,14 @@ async function saveInv(editSku){
     localizacao:document.getElementById('f_localizacao').value.trim(),
     retornavel:document.getElementById('f_retornavel').checked,
   };
+  // loteId só vai no payload se tem lote (ou tinha) — peça sem lote salva igual antes
+  const loteId=(document.getElementById('f_lote')||{}).value||'';
+  const antes=editSku?S.inventario.find(i=>i.sku===editSku):null;
+  if(loteId || (antes && antes.loteId)) item.loteId=loteId||null;
+  if(loteId){
+    const l=S.lotes.find(x=>x.id===loteId);
+    if(l){ item.valorPago=loteCustoStr(l); ultimoLote=loteId; }
+  }
   if(editSku && editSku !== item.sku){
     const updatedListings=[];
     S.listagem.forEach(l=>{

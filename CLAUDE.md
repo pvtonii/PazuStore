@@ -30,6 +30,7 @@ let S = {
   listagem:   [],   // anúncios em plataformas (chave: id)
   gastos:     [],   // custos fixos e compras de insumos (chave: id)
   insumos:    [],   // embalagens/materiais consumíveis (chave: id)
+  lotes:      [],   // compras em lote: valorTotal ÷ qtdPecas = custo fixo por peça (chave: id)
   config: { categorias, locaisCompra, estadosCompra, statusVenda, plataformas, formasPgto, statusItem }
 }
 ```
@@ -44,6 +45,7 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 | `listagem` | `id` (L-timestamp) | Anúncios por plataforma |
 | `gastos` | `id` (G-timestamp) | Custos fixos e insumos |
 | `insumos` | `id` (I-timestamp) | Materiais/embalagens consumíveis |
+| `lotes` | `id` (LT-timestamp) | Compras em lote; peças ligadas via `inventario.loteId` |
 | `config` | `chave` | Pares chave-valor JSON (listas configuráveis) |
 
 ## Funcionalidades principais
@@ -51,6 +53,7 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 - **Dashboard**: métricas financeiras, estimativa por plataforma, top 5 lucrativos, relatório semanal/mensal
 - **Inventário**: CRUD de itens comprados, filtros por status/categoria/sexo, ordenação, badge de retornável
 - **Listagem**: anúncios em eBay/Marketplace/Depop/Vinted, rastreio de envio (USPS/UPS/FedEx/DHL)
+- **Lotes** (menu Mais): compra de N peças por um valor total; custo por peça fixo (total ÷ qtd), peça não lançada (defeito/uso próprio) só deixa o lote incompleto. Editar o lote regrava `valorPago` das peças via PATCH
 - **Gastos**: custos fixos únicos + insumos com controle de estoque e média ponderada de custo
 - **Relatórios**: performance, padrões por categoria/sexo/plataforma/local, sazonalidade, retornáveis
 - **Config**: listas configuráveis sincronizadas com Supabase
@@ -70,6 +73,7 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 - ID listagem: `L-<timestamp>`
 - ID gasto: `G-<timestamp>`
 - ID insumo: `I-<timestamp>`
+- ID lote: `LT-<timestamp>`
 
 ## Como testar
 
@@ -78,4 +82,4 @@ Sem build, sem `npm install`, sem servidor necessário.
 
 ## Versão atual
 
-`APP_VERSION = '08'` (definido no JS, exibido em Configurações)
+`APP_VERSION = '44'` (definido no JS, exibido em Configurações)
