@@ -10,7 +10,7 @@
      black-translucent o conteúdo passa por baixo dela e o iOS aplica o blur/fade no topo -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Gigi's Shop">
+<meta name="apple-mobile-web-app-title" content="PazuStore">
 <!-- Ícone na home screen do iPhone -->
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png">
@@ -19,7 +19,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <meta name="theme-color" content="#edf2ec">
-<title>Gigi's Shop</title>
+<title>PazuStore</title>
 <style>
 :root {
   --pink-50:#edf2ec;--pink-100:#BFCFBB;--pink-400:#8EA58C;--pink-600:#738A6E;--pink-800:#344C3D;
@@ -240,7 +240,7 @@ label{font-size:12px;color:var(--text2);display:block;margin-bottom:3px;}
 <div id="app">
   <div class="topbar">
     <div class="logo">G</div>
-    <h1>Gigi's Shop</h1>
+    <h1>PazuStore</h1>
     <span class="ver-label" id="verLabel"></span>
     <button class="refresh-btn" id="refreshBtn" onclick="forceRefresh()" title="Atualizar dados">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
@@ -280,8 +280,8 @@ document.addEventListener('touchend', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '45';
-const APP_VERSION_DATE = 'Dec 9, 2026';
+const APP_VERSION = '46';
+const APP_VERSION_DATE = 'Dec 24, 2026';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 let SB_URL = localStorage.getItem('gigi_sb_url') || '';
 let SB_KEY = localStorage.getItem('gigi_sb_key') || '';

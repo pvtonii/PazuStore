@@ -1,4 +1,4 @@
-# Gigi's Shop
+# PazuStore
 
 App de gestão para brechó/revenda, otimizado para uso no iPhone. Funciona como PWA — pode ser salvo na tela inicial e abre em tela cheia, sem barra do Safari.
 
@@ -130,7 +130,7 @@ Na tela inicial, cole a **Project URL** e a **Anon Key** do Supabase e clique em
 ## Estrutura de arquivos
 
 ```
-GigisShop/
+PazuStore/
 ├── index.html        ← aplicação completa
 ├── icons/            ← ícones PWA
 │   ├── icon.svg

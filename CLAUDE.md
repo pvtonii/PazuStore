@@ -1,4 +1,4 @@
-# Gigi's Shop — Contexto para Claude
+# PazuStore — Contexto para Claude
 
 ## O que é este projeto
 
@@ -82,4 +82,4 @@ Sem build, sem `npm install`, sem servidor necessário.
 
 ## Versão atual
 
-`APP_VERSION = '45'` (definido no JS, exibido em Configurações)
+`APP_VERSION = '46'` (definido no JS, exibido em Configurações)
