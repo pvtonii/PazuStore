@@ -9,6 +9,7 @@ PWA (Progressive Web App) single-file para gestão de um brechó/revenda. Toda a
 ```
 index.html        ← aplicação inteira (HTML + CSS inline + JS inline)
 icons/            ← ícones PWA (apple-touch-icon, favicon)
+supabase/         ← SQL do login: auth.sql (adiciona) e auth-close.sql (fecha o acesso antigo)
 CLAUDE.md         ← este arquivo
 README.md         ← documentação pública
 ```
@@ -17,7 +18,7 @@ README.md         ← documentação pública
 
 - **Frontend**: HTML/CSS/JS vanilla, sem frameworks
 - **Backend**: [Supabase](https://supabase.com) (PostgreSQL + PostgREST)
-  - Credenciais salvas em `localStorage` (`gigi_sb_url`, `gigi_sb_key`)
+  - URL e publishable key fixas no código; sozinhas não leem nem gravam nada. O acesso vem do login
   - Sync bidirecional manual — usuário puxa com botão de refresh
 - **Persistência offline**: `localStorage` com chave `gigi_shop_v3`
 - **PWA**: `apple-mobile-web-app-capable`, touch icons — sem service worker, sem manifest.json
@@ -37,6 +38,15 @@ let S = {
 
 Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após sync.
 
+## Login e acesso
+
+- E-mail e senha pelo Supabase Auth, via `fetch` direto (sem supabase-js). Sessão em `localStorage` (`pazu_auth`)
+- Só contas listadas em `public.members` acessam os dados, todas com acesso total. Conta fora da lista e quem não tem login: nada
+- Contas são criadas à mão no painel do Supabase; o cadastro público fica desligado. Nunca commitar e-mail real nem a `service_role`
+- Toda chamada de dados passa por `sbFetch()`, que renova o acesso antes de vencer. Sem linha em `members` o banco devolve vazio, sem erro: por isso o sync confere `members` antes de gravar o cache
+- `endSession()` apaga sessão e dados do aparelho; "Trocar a senha" e "Sair" ficam em Configurações. Não há "Esqueci a senha"
+- **Tabela nova nasce fechada**: precisa de `grant` para `authenticated` e da policy `members only` (copiar de `supabase/auth.sql`)
+
 ## Tabelas Supabase
 
 | Tabela | Chave | Notas |
@@ -46,6 +56,7 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 | `gastos` | `id` (G-timestamp) | Custos fixos e insumos |
 | `insumos` | `id` (I-timestamp) | Materiais/embalagens consumíveis |
 | `lotes` | `id` (LT-timestamp) | Compras em lote; peças ligadas via `inventario.loteId` |
+| `members` | `auth_id` | Quem pode entrar (`pv`, `gigi`); só leitura da própria linha |
 | `config` | `chave` | Pares chave-valor JSON (listas configuráveis) |
 
 ## Funcionalidades principais
@@ -65,7 +76,7 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 - `cm()` fecha qualquer modal limpando `innerHTML` do `#mc`
 - `render()` redesenha a aba ativa completa
 - Funções `open*Modal()` recebem objeto ou nada (novo item)
-- Sync Supabase: `sbGet/sbUpsert/sbDelete` → chamadas PostgREST diretas
+- Sync Supabase: `sbGet/sbUpsert/sbPatch/sbDelete` → PostgREST via `sbFetch`. `sbGet` pagina de 1.000 em 1.000: o `order` tem que terminar na chave da tabela
 
 ## Convenções de ID
 
@@ -77,9 +88,9 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 
 ## Como testar
 
-Abrir `index.html` direto no browser. Configurar Supabase URL + anon key na tela de setup.
+Abrir `index.html` no browser e entrar com e-mail e senha.
 Sem build, sem `npm install`, sem servidor necessário.
 
 ## Versão atual
 
-`APP_VERSION = '47'` (definido no JS, exibido em Configurações)
+`APP_VERSION = '48'` (definido no JS, exibido em Configurações)

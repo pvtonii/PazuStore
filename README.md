@@ -119,7 +119,7 @@ create table config (
 
 Abra `index.html` no browser (ou hospede em qualquer servidor estático — GitHub Pages, Netlify, Vercel etc.).
 
-Na tela inicial, cole a **Project URL** e a **Anon Key** do Supabase e clique em **Salvar e conectar**.
+No `index.html`, troque `SB_URL` e `SB_KEY` pela URL e pela **publishable key** do seu projeto (nunca a `service_role`). Depois, no Supabase: rode `supabase/auth.sql`, desligue o cadastro público, crie as contas em **Authentication → Users**, ligue cada uma em `public.members` e só então rode `supabase/auth-close.sql`. O app pede e-mail e senha.
 
 ### 4. Instalar no iPhone (opcional)
 
@@ -149,4 +149,4 @@ PazuStore/
 
 Por ser um único arquivo estático, pode ser hospedado em qualquer CDN/servidor. Recomendado: **GitHub Pages** (gratuito, entrega direto do repositório).
 
-> **Segurança**: a `anon key` do Supabase é pública por design (acesso controlado por Row Level Security). Se quiser adicionar autenticação, configure RLS nas tabelas do Supabase.
+> **Segurança**: a publishable key é pública por design e, sozinha, não acessa nada. Só contas listadas em `public.members` leem ou alteram os dados (veja `supabase/`).

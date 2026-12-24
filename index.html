@@ -187,11 +187,15 @@ label{font-size:12px;color:var(--text2);display:block;margin-bottom:3px;}
 .fab:active{transform:scale(0.92);box-shadow:0 2px 8px rgba(142,165,140,0.35);}
 @media(min-width:431px){.fab{right:calc(50% - 430px/2 + 18px);}}
 /* setup */
-.setup{background:var(--bg);border:0.5px solid var(--border);border-radius:12px;padding:24px;margin:24px 0;}
-.setup h2{font-size:16px;font-weight:500;margin-bottom:8px;}
-.setup p{font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:12px;}
-.setup ol{font-size:13px;color:var(--text2);line-height:2.2;padding-left:18px;margin-bottom:16px;}
-.setup ol b{color:var(--text);}
+body.no-auth .tabs,body.no-auth .fab,body.no-auth .refresh-btn,body.no-auth .sync-pill{display:none!important;}
+.login{max-width:340px;margin:0 auto;padding:40px 8px;}
+.login-ico{display:block;width:84px;height:84px;border-radius:19px;margin:0 auto 14px;border:0.5px solid var(--border);}
+.login h2{font-size:20px;font-weight:600;text-align:center;color:var(--pink-800);margin-bottom:22px;}
+.login input,.pw-form input{padding:11px 12px;margin-bottom:14px;}
+.login .btn,.pw-form .btn{width:100%;justify-content:center;padding:12px;font-size:15px;background:var(--pink-800);border-color:var(--pink-800);}
+.login .btn:disabled,.pw-form .btn:disabled{opacity:.6;}
+.form-err{color:var(--coral-800);background:var(--coral-50);border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:12px;}
+.form-err:empty{display:none;}
 /* toast */
 .toast-wrap{position:fixed;top:calc(var(--safe-top) + 64px);left:50%;transform:translateX(-50%);width:calc(100% - 32px);max-width:398px;z-index:500;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
 .toast{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;font-size:13px;font-weight:500;box-shadow:0 4px 16px rgba(0,0,0,0.13);pointer-events:all;animation:toastIn .25s cubic-bezier(0.34,1.56,0.64,1);backdrop-filter:blur(8px);}
@@ -239,7 +243,7 @@ label{font-size:12px;color:var(--text2);display:block;margin-bottom:3px;}
 <body>
 <div id="app">
   <div class="topbar">
-    <div class="logo">G</div>
+    <div class="logo">P</div>
     <h1>PazuStore</h1>
     <span class="ver-label" id="verLabel"></span>
     <button class="refresh-btn" id="refreshBtn" onclick="forceRefresh()" title="Atualizar dados">
@@ -280,11 +284,12 @@ document.addEventListener('touchend', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '47';
+const APP_VERSION = '48';
 const APP_VERSION_DATE = 'Dec 24, 2026';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
-let SB_URL = localStorage.getItem('gigi_sb_url') || '';
-let SB_KEY = localStorage.getItem('gigi_sb_key') || '';
+// Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
+const SB_URL = 'https://rqiqtbqvmvfcdodcgrpp.supabase.co';
+const SB_KEY = 'sb_publishable_QkjRTDu5fbPRXoR9V5Jdfg_BlYXDQHz';
 const LS = 'gigi_shop_v3';
 let S = {
   inventario:[], listagem:[], gastos:[], insumos:[], lotes:[],
@@ -324,24 +329,156 @@ function setSyncUI(st, txt){
   if(t) t.textContent=txt;
 }
 
-function sbHeaders(){
-  return {
-    'Content-Type':'application/json',
-    'apikey': SB_KEY,
-    'Authorization': 'Bearer '+SB_KEY,
-    'Prefer': 'return=representation',
+// ── LOGIN ─────────────────────────────────────────────────
+const AUTH_LS='pazu_auth';
+function readAuth(){ try{ const a=JSON.parse(localStorage.getItem(AUTH_LS)); return a&&a.refresh_token?a:null; }catch(e){ return null; } }
+let AUTH=readAuth();   // {access_token, refresh_token, expires_at, email, user}
+function saveAuth(d, user){
+  AUTH={
+    access_token:d.access_token, refresh_token:d.refresh_token,
+    expires_at:Date.now()+(d.expires_in||3600)*1000,
+    email:d.user?.email||AUTH?.email||'', user:user||AUTH?.user||'',
   };
+  localStorage.setItem(AUTH_LS,JSON.stringify(AUTH));
+}
+function authErrText(status, code){
+  return {
+    invalid_credentials:'E-mail ou senha incorretos',
+    email_not_confirmed:'Esta conta ainda não foi confirmada',
+    user_banned:'Esta conta está bloqueada',
+    weak_password:'Escolha uma senha mais forte',
+    same_password:'A senha nova precisa ser diferente da atual',
+  }[code] || (status===429?'Muitas tentativas. Espere alguns minutos e tente de novo':'Não foi possível concluir. Tente de novo');
+}
+// Chama o login do Supabase. O erro traz .status (0 = sem internet) e .code
+async function authApi(path, body, token, method='POST'){
+  let r;
+  try{
+    r=await fetch(SB_URL+'/auth/v1/'+path,{
+      method, headers:{'Content-Type':'application/json','apikey':SB_KEY,...(token?{'Authorization':'Bearer '+token}:{})},
+      body:body?JSON.stringify(body):undefined,
+    });
+  }catch(e){ throw Object.assign(new Error('Sem conexão com a internet'),{status:0}); }
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok) throw Object.assign(new Error(authErrText(r.status,d.error_code)),{status:r.status,code:d.error_code});
+  return d;
+}
+// Renova o acesso. Uma renovação por vez: o refresh_token só vale uma vez
+let refreshing=null;
+function refreshAuth(){
+  if(!refreshing) refreshing=(async()=>{
+    const salvo=readAuth();   // outra aba pode já ter renovado
+    if(salvo&&AUTH&&salvo.refresh_token!==AUTH.refresh_token&&salvo.expires_at>Date.now()+60000){ AUTH=salvo; return; }
+    if(!AUTH) throw new Error('Sem login');
+    try{ saveAuth(await authApi('token?grant_type=refresh_token',{refresh_token:AUTH.refresh_token})); }
+    catch(e){
+      // Só pede login de novo se o Supabase recusou; sem internet ou servidor fora, mantém a sessão
+      if([400,401,403].includes(e.status)) endSession('Sua sessão terminou. Entre de novo');
+      throw e;
+    }
+  })().finally(()=>{ refreshing=null; });
+  return refreshing;
+}
+// Tira a sessão e os dados deste aparelho (tudo continua no Supabase) e mostra o login
+function endSession(msg){
+  AUTH=null;
+  localStorage.removeItem(AUTH_LS); localStorage.removeItem(LS);
+  S.inventario=[]; S.listagem=[]; S.gastos=[]; S.insumos=[]; S.lotes=[];
+  cm(); go('dashboard');
+  if(msg) toast(msg,'warn',5000);
+}
+async function doLogin(ev){
+  ev.preventDefault();
+  const err=document.getElementById('loginErr'), btn=document.getElementById('loginBtn');
+  const email=document.getElementById('loginEmail').value.trim(), password=document.getElementById('loginPass').value;
+  err.textContent='';
+  if(!email||!password){ err.textContent='Preencha e-mail e senha'; return; }
+  btn.disabled=true; btn.textContent='Entrando...';
+  try{
+    const d=await authApi('token?grant_type=password',{email,password});
+    let r;
+    try{ r=await fetch(SB_URL+'/rest/v1/members?select=app_user',{headers:{'apikey':SB_KEY,'Authorization':'Bearer '+d.access_token}}); }
+    catch(e){ throw new Error('Sem conexão com a internet'); }
+    if(!r.ok) throw new Error('Não foi possível concluir. Tente de novo');
+    const m=await r.json();
+    if(!m.length){
+      authApi('logout?scope=local',null,d.access_token).catch(()=>{});
+      throw new Error('Esta conta não tem acesso ao PazuStore');
+    }
+    saveAuth(d,m[0].app_user);
+    // Esquema antigo, em que a URL e a key eram coladas na tela
+    localStorage.removeItem('gigi_sb_url'); localStorage.removeItem('gigi_sb_key');
+    document.activeElement?.blur();
+    go('dashboard'); syncFromSupabase();
+  }catch(e){ err.textContent=e.message; btn.disabled=false; btn.textContent='Entrar'; }
+}
+async function doLogout(){
+  if(!confirm('Sair da conta neste aparelho?')) return;
+  const t=AUTH?.access_token;
+  endSession();
+  if(t) authApi('logout?scope=local',null,t).catch(()=>{});
+}
+function openSenhaModal(){
+  document.getElementById('mc').innerHTML=`
+    <div class="mbg" onclick="if(event.target===this)cm()">
+      <div class="modal">
+        <div class="mhdr"><h2>Trocar a senha</h2><button class="xbtn" onclick="cm()">×</button></div>
+        <form class="pw-form" onsubmit="saveSenha(event)">
+          <input type="email" autocomplete="username" value="${esc(AUTH?.email)}" hidden>
+          <label for="pwAtual">Senha atual</label><input type="password" id="pwAtual" autocomplete="current-password">
+          <label for="pwNova">Senha nova (mínimo 8 caracteres)</label><input type="password" id="pwNova" autocomplete="new-password">
+          <label for="pwRep">Repita a senha nova</label><input type="password" id="pwRep" autocomplete="new-password">
+          <div class="form-err" id="pwErr" role="alert"></div>
+          <button class="btn btn-primary" id="pwBtn">Salvar</button>
+        </form>
+      </div>
+    </div>`;
+}
+async function saveSenha(ev){
+  ev.preventDefault();
+  const v=id=>document.getElementById(id).value, err=document.getElementById('pwErr'), btn=document.getElementById('pwBtn');
+  const atual=v('pwAtual'), nova=v('pwNova');
+  err.textContent='';
+  if(!atual){ err.textContent='Digite a senha atual'; return; }
+  if(nova.length<8){ err.textContent='A senha nova precisa ter pelo menos 8 caracteres'; return; }
+  if(nova!==v('pwRep')){ err.textContent='As duas senhas novas estão diferentes'; return; }
+  btn.disabled=true; btn.textContent='Salvando...';
+  try{
+    // Entrar de novo prova que quem está com o celular sabe a senha atual
+    const d=await authApi('token?grant_type=password',{email:AUTH.email,password:atual})
+      .catch(e=>{ throw e.code==='invalid_credentials'?new Error('A senha atual está incorreta'):e; });
+    saveAuth(d);
+    await authApi('user',{password:nova,current_password:atual},AUTH.access_token,'PUT');
+    authApi('logout?scope=others',null,AUTH.access_token).catch(()=>{});   // os outros aparelhos entram de novo
+    cm(); toast('Senha trocada','success');
+  }catch(e){ err.textContent=e.message; btn.disabled=false; btn.textContent='Salvar'; }
+}
+
+// Toda chamada de dados passa por aqui: renova o acesso antes de vencer, ou se o servidor recusar
+async function sbFetch(path, opts={}, retry=true){
+  if(!AUTH) throw new Error('Sem login');
+  if(AUTH.expires_at<Date.now()+60000) await refreshAuth();
+  const usado=AUTH.access_token;
+  const r=await fetch(SB_URL+'/rest/v1/'+path,{ ...opts, headers:{
+    'Content-Type':'application/json', 'apikey':SB_KEY, 'Authorization':'Bearer '+usado,
+    'Prefer':'return=representation', ...opts.headers,
+  }});
+  if(r.status===401&&retry){
+    if(AUTH&&AUTH.access_token===usado) await refreshAuth();
+    return sbFetch(path,opts,false);
+  }
+  return r;
 }
 
 async function sbGet(table, params=''){
   // O PostgREST do Supabase limita cada resposta a 1000 linhas por padrão — sem
   // paginar aqui, tabelas grandes (ex: listagem) perdiam silenciosamente as linhas
   // mais recentes numa query order=created_at.asc.
+  // A ordem termina sempre na chave: com datas repetidas, a página seguinte poderia pular linhas.
   const pageSize=1000;
   let offset=0, all=[];
   while(true){
-    const url=SB_URL+'/rest/v1/'+table+'?'+params+`&limit=${pageSize}&offset=${offset}`;
-    const r=await fetch(url, { headers: sbHeaders() });
+    const r=await sbFetch(table+'?'+params+`&limit=${pageSize}&offset=${offset}`);
     if(!r.ok){
       const errText=await r.text();
       console.error('[sbGet] '+table+' falhou:', r.status, errText);
@@ -356,9 +493,9 @@ async function sbGet(table, params=''){
 }
 
 async function sbUpsert(table, data){
-  const r=await fetch(SB_URL+'/rest/v1/'+table, {
+  const r=await sbFetch(table, {
     method:'POST',
-    headers:{ ...sbHeaders(), 'Prefer':'resolution=merge-duplicates,return=minimal' },
+    headers:{ 'Prefer':'resolution=merge-duplicates,return=minimal' },
     body: JSON.stringify(data),
   });
   if(!r.ok) throw new Error(await r.text());
@@ -366,36 +503,39 @@ async function sbUpsert(table, data){
 
 // Atualiza várias linhas de uma vez (ex: todas as peças de um lote) — um request só
 async function sbPatch(table, col, val, data){
-  const r=await fetch(SB_URL+'/rest/v1/'+table+'?'+col+'=eq.'+encodeURIComponent(val), {
+  const r=await sbFetch(table+'?'+col+'=eq.'+encodeURIComponent(val), {
     method:'PATCH',
-    headers:{ ...sbHeaders(), 'Prefer':'return=minimal' },
+    headers:{ 'Prefer':'return=minimal' },
     body: JSON.stringify(data),
   });
   if(!r.ok) throw new Error(await r.text());
 }
 
 async function sbDelete(table, col, val){
-  const r=await fetch(SB_URL+'/rest/v1/'+table+'?'+col+'=eq.'+encodeURIComponent(val), {
+  const r=await sbFetch(table+'?'+col+'=eq.'+encodeURIComponent(val), {
     method:'DELETE',
-    headers: sbHeaders(),
   });
   if(!r.ok) throw new Error(await r.text());
 }
 
 async function syncFromSupabase(silent){
-  if(!SB_URL||!SB_KEY) return;
+  if(!AUTH) return;
   setSyncUI('syncing','lendo');
   console.log('[sync] Iniciando sincronização...');
   try{
-    const [invRaw, lstRaw, gastosRaw, insumosRaw, cfgRaw, lotesRaw] = await Promise.all([
-      sbGet('inventario','select=*&order=created_at.asc'),
-      sbGet('listagem','select=*&order=created_at.asc'),
-      sbGet('gastos','select=*&order=data.desc'),
-      sbGet('insumos','select=*&order=nome.asc'),
-      sbGet('config','select=*'),
+    const [invRaw, lstRaw, gastosRaw, insumosRaw, cfgRaw, lotesRaw, membro] = await Promise.all([
+      sbGet('inventario','select=*&order=created_at.asc,sku.asc'),
+      sbGet('listagem','select=*&order=created_at.asc,id.asc'),
+      sbGet('gastos','select=*&order=data.desc,id.asc'),
+      sbGet('insumos','select=*&order=nome.asc,id.asc'),
+      sbGet('config','select=*&order=chave.asc'),
       // lotes é opcional: se a tabela ainda não existir no Supabase, o resto do sync segue normal
-      sbGet('lotes','select=*').catch(e=>{ console.warn('[sync] lotes indisponível:', e.message); return null; }),
+      sbGet('lotes','select=*&order=id.asc').catch(e=>{ console.warn('[sync] lotes indisponível:', e.message); return null; }),
+      sbGet('members','select=app_user'),
     ]);
+    if(!AUTH) return;   // saiu da conta enquanto lia
+    // Sem linha em members o banco devolve tudo vazio, sem erro
+    if(!membro.length){ endSession('Esta conta não tem mais acesso ao PazuStore'); return; }
     console.log('[sync] Recebidos:', {
       inv: invRaw?.length, lst: lstRaw?.length, gastos: gastosRaw?.length,
       insumos: insumosRaw?.length, cfg: cfgRaw?.length
@@ -442,6 +582,7 @@ async function syncFromSupabase(silent){
     setSyncUI('ok','sincronizado');
     console.log('[sync] ✅ Concluído com sucesso', {mudou});
   }catch(e){
+    if(!AUTH) return;
     setSyncUI('error','sem conexão');
     if(!silent) toast('Erro ao sincronizar com o Supabase','error');
     console.error('[sync] ❌ Falhou:', e.message);
@@ -483,42 +624,42 @@ async function forceRefresh(){
 }
 
 // Falha de push é sempre visível — silenciar isso deixa o usuário achando que salvou quando não salvou
-function syncErr(e){ setSyncUI('error','erro'); toast('Falha ao salvar no Supabase — confira sua conexão e tente de novo','error',5000); console.error(e); }
+function syncErr(e){ if(!AUTH) return; setSyncUI('error','erro'); toast('Falha ao salvar no Supabase — confira sua conexão e tente de novo','error',5000); console.error(e); }
 async function pushUpsert(table, data){
-  if(!SB_URL||!SB_KEY) return;
+  if(!AUTH) return;
   setSyncUI('syncing','salvando');
   try{ await sbUpsert(table, data); setSyncUI('ok','salvo'); }
   catch(e){ syncErr(e); }
 }
 async function pushUpsertGasto(g){ await pushUpsert('gastos',g); }
 async function pushDeleteGasto(id){
-  if(!SB_URL||!SB_KEY) return;
+  if(!AUTH) return;
   setSyncUI('syncing','salvando');
   try{ await sbDelete('gastos','id',id); setSyncUI('ok','salvo'); }
   catch(e){ syncErr(e); }
 }
 async function pushUpsertInsumo(i){ await pushUpsert('insumos',i); }
 async function pushDeleteInsumo(id){
-  if(!SB_URL||!SB_KEY) return;
+  if(!AUTH) return;
   setSyncUI('syncing','salvando');
   try{ await sbDelete('insumos','id',id); setSyncUI('ok','salvo'); }
   catch(e){ syncErr(e); }
 }
 async function pushPatch(table, col, val, data){
-  if(!SB_URL||!SB_KEY) return;
+  if(!AUTH) return;
   setSyncUI('syncing','salvando');
   try{ await sbPatch(table,col,val,data); setSyncUI('ok','salvo'); }
   catch(e){ syncErr(e); }
 }
 async function pushDelete(table, id){
-  if(!SB_URL||!SB_KEY) return;
+  if(!AUTH) return;
   setSyncUI('syncing','salvando');
   const col = table==='inventario'?'sku':'id';
   try{ await sbDelete(table,col,id); setSyncUI('ok','salvo'); }
   catch(e){ syncErr(e); }
 }
 async function pushConfig(){
-  if(!SB_URL||!SB_KEY) return;
+  if(!AUTH) return;
   setSyncUI('syncing','salvando');
   try{
     const rows=Object.entries(S.config).map(([chave,valores])=>({chave,valores:JSON.stringify(valores)}));
@@ -726,7 +867,8 @@ function fabAction(){
 // ── RENDER ────────────────────────────────────────────────
 function render(){
   const c=document.getElementById('content');
-  if(!SB_URL||!SB_KEY){ c.innerHTML=renderSetup(); return; }
+  document.body.classList.toggle('no-auth',!AUTH);
+  if(!AUTH){ c.innerHTML=renderLogin(); return; }
   if(tab==='dashboard') c.innerHTML=renderDash();
   else if(tab==='inventario') c.innerHTML=renderInv();
   else if(tab==='listagem') c.innerHTML=renderLst();
@@ -738,34 +880,18 @@ function render(){
   else c.innerHTML=renderCfg();
 }
 
-// ── SETUP ─────────────────────────────────────────────────
-function renderSetup(){
-  return `<div class="setup">
-    <h2>Conectar ao Supabase</h2>
-    <p>Configure uma vez e os dados ficam salvos e sincronizados em tempo real.</p>
-    <ol>
-      <li>Acesse <b>supabase.com</b> e crie uma conta gratuita</li>
-      <li>Crie um novo projeto</li>
-      <li>Vá em <b>Project Settings → API</b></li>
-      <li>Copie a <b>Project URL</b> e a chave <b>anon public</b></li>
-    </ol>
-    <label>Project URL</label>
-    <div class="ifield" style="margin-bottom:10px"><input type="url" id="sbUrlIn" placeholder="https://xxxxxxxxxxx.supabase.co" style="margin-bottom:0"/>${iclear('sbUrlIn')}</div>
-    <label>Anon Key</label>
-    <div class="ifield"><input type="text" id="sbKeyIn" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." />${iclear('sbKeyIn')}</div>
-    <button class="btn btn-primary" style="width:100%" onclick="saveSupabaseConfig()">Salvar e conectar</button>
-  </div>`;
-}
-function saveSupabaseConfig(){
-  const url=document.getElementById('sbUrlIn').value.trim();
-  const key=document.getElementById('sbKeyIn').value.trim();
-  if(!url.includes('supabase.co')){ toast('URL inválida — deve ser do Supabase','error'); return; }
-  if(!key){ toast('Cole a anon key','error'); return; }
-  SB_URL=url; SB_KEY=key;
-  localStorage.setItem('gigi_sb_url',url);
-  localStorage.setItem('gigi_sb_key',key);
-  toast('Conectando ao Supabase...','info');
-  render(); syncFromSupabase();
+// ── TELA DE LOGIN ─────────────────────────────────────────
+function renderLogin(){
+  return `<form class="login" onsubmit="doLogin(event)">
+    <img class="login-ico" src="icons/icon-180.png?v=47" alt="">
+    <h2>Entrar no PazuStore</h2>
+    <label for="loginEmail">E-mail</label>
+    <input type="email" id="loginEmail" autocomplete="username" autocapitalize="none" spellcheck="false">
+    <label for="loginPass">Senha</label>
+    <input type="password" id="loginPass" autocomplete="current-password">
+    <div class="form-err" id="loginErr" role="alert"></div>
+    <button class="btn btn-primary" id="loginBtn">Entrar</button>
+  </form>`;
 }
 
 // ── DASHBOARD ─────────────────────────────────────────────
@@ -2607,14 +2733,12 @@ function renderCfg(){
     </div>
     <hr class="hr">
     <div class="card">
-      <p class="stitle">Conexão Supabase</p>
-      <label>Project URL</label>
-      <div class="ifield"><input id="sbUrlEdit" value="${SB_URL}" placeholder="https://xxx.supabase.co"/>${iclear('sbUrlEdit')}</div>
-      <label>Anon Key</label>
-      <div class="ifield"><input id="sbKeyEdit" value="${SB_KEY}" placeholder="eyJ..."/>${iclear('sbKeyEdit')}</div>
-      <div style="display:flex;gap:8px;margin-top:4px">
-        <button class="btn btn-primary btn-sm" onclick="updSupabase()">Atualizar</button>
+      <p class="stitle">Conta</p>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:10px;overflow-wrap:anywhere">${esc(AUTH?.email)}</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-sm" onclick="syncFromSupabase()">↻ Sincronizar agora</button>
+        <button class="btn btn-sm" onclick="openSenhaModal()">Trocar a senha</button>
+        <button class="btn btn-sm btn-danger" onclick="doLogout()">Sair</button>
       </div>
     </div>
     <div style="text-align:center;padding:16px 0 8px;color:var(--text2);font-size:11px">
@@ -2623,17 +2747,6 @@ function renderCfg(){
 }
 async function addTag(k){ const el=document.getElementById('nt_'+k); if(!el||!el.value.trim()) return; const val=el.value.trim(); S.config[k].push(val); saveL(); render(); await pushConfig(); toast(`"${val}" adicionado`,'success'); }
 async function rmTag(k,i){ const val=S.config[k][i]; S.config[k].splice(i,1); saveL(); render(); await pushConfig(); toast(`"${val}" removido`,'warn'); }
-function updSupabase(){
-  const url=document.getElementById('sbUrlEdit').value.trim();
-  const key=document.getElementById('sbKeyEdit').value.trim();
-  if(!url||!key){ toast('Preencha URL e Key','error'); return; }
-  SB_URL=url; SB_KEY=key;
-  localStorage.setItem('gigi_sb_url',url);
-  localStorage.setItem('gigi_sb_key',key);
-  toast('Reconectando ao Supabase...','info');
-  syncFromSupabase();
-}
-
 // ── AUTOCOMPLETE ──────────────────────────────────────────
 let acSelected=-1;
 function buildAC(inputId, dropId, hiddenId){
@@ -3303,7 +3416,7 @@ new MutationObserver(refreshModalLock).observe(document.getElementById('mc'),{ch
 
 // ── INIT ──────────────────────────────────────────────────
 render();
-if(SB_URL&&SB_KEY) syncFromSupabase(true);
+if(AUTH) syncFromSupabase(true);
 </script>
 </body>
 </html>
