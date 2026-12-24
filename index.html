@@ -187,13 +187,30 @@ label{font-size:12px;color:var(--text2);display:block;margin-bottom:3px;}
 .fab:active{transform:scale(0.92);box-shadow:0 2px 8px rgba(142,165,140,0.35);}
 @media(min-width:431px){.fab{right:calc(50% - 430px/2 + 18px);}}
 /* setup */
-body.no-auth .tabs,body.no-auth .fab,body.no-auth .refresh-btn,body.no-auth .sync-pill{display:none!important;}
-.login{max-width:340px;margin:0 auto;padding:40px 8px;}
-.login-ico{display:block;width:84px;height:84px;border-radius:19px;margin:0 auto 14px;border:0.5px solid var(--border);}
-.login h2{font-size:20px;font-weight:600;text-align:center;color:var(--pink-800);margin-bottom:22px;}
-.login input,.pw-form input{padding:11px 12px;margin-bottom:14px;}
+body.no-auth .tabs,body.no-auth .fab,body.no-auth .topbar{display:none!important;}
+body.no-auth .content{padding:0;}
+.login{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#344C3D;overflow:hidden;}
+.rack{display:block;width:100%;height:auto;padding-top:var(--safe-top);flex-shrink:0;touch-action:manipulation;}
+/* Cada peça chega deslizando pela arara e balança no gancho (origem 0,0 = ponto do gancho) */
+.rk-in{animation:rkIn .75s cubic-bezier(.2,.9,.3,1) backwards;}
+.rk-sw{animation:rkSwing 1.9s ease-out backwards;cursor:pointer;}
+.rk:nth-of-type(1) *{animation-delay:0s;}.rk:nth-of-type(2) *{animation-delay:.09s;}.rk:nth-of-type(3) *{animation-delay:.18s;}.rk:nth-of-type(4) *{animation-delay:.27s;}
+@keyframes rkIn{from{transform:translateX(430px);}}
+@keyframes rkSwing{0%{transform:rotate(16deg);}30%{transform:rotate(-11deg);}50%{transform:rotate(7deg);}68%{transform:rotate(-4deg);}84%{transform:rotate(2deg);}100%{transform:rotate(0);}}
+@media (prefers-reduced-motion:reduce){.rk-in,.rk-sw{animation:none;}}
+.login-box{flex:1;background:var(--bg);border-radius:28px 28px 0 0;padding:26px 24px calc(var(--safe-bottom) + 20px);}
+.login h2{font-size:36px;font-weight:700;letter-spacing:-.03em;line-height:1.1;color:var(--pink-800);}
+.login-sub{font-size:15px;color:var(--text2);margin:4px 0 22px;}
+.login label{font-size:14px;margin-bottom:5px;}
+.login input{height:52px;padding:0 16px;border-radius:16px;margin-bottom:14px;}
+.login input:focus{border-color:var(--pink-800);box-shadow:0 0 0 3px rgba(142,165,140,.35);}
+.pw-form input{padding:11px 12px;margin-bottom:14px;}
 .login .btn,.pw-form .btn{width:100%;justify-content:center;padding:12px;font-size:15px;background:var(--pink-800);border-color:var(--pink-800);}
+.login .btn{height:54px;border-radius:999px;font-size:17px;font-weight:600;margin-top:6px;}
+.login .btn:active{background:#263a2e;}
+.login .btn:focus-visible{outline:3px solid var(--pink-400);outline-offset:3px;}
 .login .btn:disabled,.pw-form .btn:disabled{opacity:.6;}
+.login-ver{text-align:center;font-size:11px;color:var(--text2);opacity:.6;margin-top:18px;}
 .form-err{color:var(--coral-800);background:var(--coral-50);border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:12px;}
 .form-err:empty{display:none;}
 /* toast */
@@ -284,7 +301,7 @@ document.addEventListener('touchend', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '48';
+const APP_VERSION = '49';
 const APP_VERSION_DATE = 'Dec 24, 2026';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
@@ -410,7 +427,10 @@ async function doLogin(ev){
     localStorage.removeItem('gigi_sb_url'); localStorage.removeItem('gigi_sb_key');
     document.activeElement?.blur();
     go('dashboard'); syncFromSupabase();
-  }catch(e){ err.textContent=e.message; btn.disabled=false; btn.textContent='Entrar'; }
+  }catch(e){
+    err.textContent=e.message; btn.disabled=false; btn.textContent='Entrar';
+    document.querySelectorAll('.rk-sw').forEach(swing);
+  }
 }
 async function doLogout(){
   if(!confirm('Sair da conta neste aparelho?')) return;
@@ -881,17 +901,38 @@ function render(){
 }
 
 // ── TELA DE LOGIN ─────────────────────────────────────────
+// Peças da arara, desenhadas a partir do gancho (0,0 = topo do varão)
+const RACK=[
+  [54,'<path d="M-14 38L0 50L14 38L36 46C47 52 51 84 55 154L40 157L33 96V168H-33V96L-40 157L-55 154C-51 84-47 52-36 46Z" fill="#8EA58C"/><path d="M-14 38L0 50L14 38L8 34H-8Z" fill="#738A6E"/><path d="M0 54V164" stroke="#738A6E" stroke-width="2"/><g fill="#F6F1E6"><circle cy="70" r="2.6"/><circle cy="94" r="2.6"/><circle cy="118" r="2.6"/><circle cy="142" r="2.6"/></g>'],
+  [150,'<path d="M-23 40L-13 37C-9 60 9 60 13 37L23 40C22 64 21 78 19 98L49 194Q0 208-49 194L-19 98C-21 78-22 64-23 40Z" fill="#D9704A"/><path d="M-19.500 95H19.500L21 104H-21Z" fill="#B9562F"/>'],
+  [245,'<path d="M-17 38C-9 52 9 52 17 38L36 45L60 78L43 92L33 82V158H-33V82L-43 92L-60 78L-36 45Z" fill="#F6F1E6"/><path d="M-9 128V88H4a11.500 11.500 0 0 1 0 23H-9" fill="none" stroke="#344C3D" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M33 84L46 104" stroke="#F6F1E6" stroke-width="1.500"/><g transform="translate(46 102) rotate(-12)"><path d="M0 0L11 9V29a3 3 0 0 1-3 3H-8a3 3 0 0 1-3-3V9Z" fill="#D9704A"/><circle cy="10" r="2.600" fill="#F6F1E6"/></g>'],
+  [342,'<path d="M-29 46H29L35 188H9L0 84L-9 188H-35Z" fill="#BFCFBB"/><path d="M-29 46H29L29.500 56H-29.500Z" fill="#8EA58C"/>'],
+];
 function renderLogin(){
+  const peca=([x,d])=>`<g class="rk" transform="translate(${x} 56) scale(.92)"><g class="rk-in"><g class="rk-sw" onclick="swing(this)">
+    <path d="M-8 3a8 8 0 1 1 11 7.500C0 12 0 14 0 18V26M0 26L-36 45H36Z" fill="none" stroke="#C9A36B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>${d}</g></g></g>`;
   return `<form class="login" onsubmit="doLogin(event)">
-    <img class="login-ico" src="icons/icon-180.png?v=47" alt="">
-    <h2>Entrar no PazuStore</h2>
-    <label for="loginEmail">E-mail</label>
-    <input type="email" id="loginEmail" autocomplete="username" autocapitalize="none" spellcheck="false">
-    <label for="loginPass">Senha</label>
-    <input type="password" id="loginPass" autocomplete="current-password">
-    <div class="form-err" id="loginErr" role="alert"></div>
-    <button class="btn btn-primary" id="loginBtn">Entrar</button>
+    <svg class="rack" viewBox="0 0 390 272" aria-hidden="true">
+      <path d="M-10 56H400" stroke="#F6F1E6" stroke-width="6"/>
+      ${RACK.map(peca).join('')}
+    </svg>
+    <div class="login-box">
+      <h2>PazuStore</h2>
+      <p class="login-sub">Seu brechó, peça por peça</p>
+      <label for="loginEmail">E-mail</label>
+      <input type="email" id="loginEmail" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+      <label for="loginPass">Senha</label>
+      <input type="password" id="loginPass" autocomplete="current-password">
+      <div class="form-err" id="loginErr" role="alert"></div>
+      <button class="btn btn-primary" id="loginBtn">Entrar</button>
+      <p class="login-ver">v${APP_VERSION}</p>
+    </div>
   </form>`;
+}
+// Balança uma peça: ao tocar nela, ou todas quando o login falha
+function swing(el){
+  if(!el.animate||matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  el.animate([0,13,-9,6,-3,1.5,0].map(a=>({transform:`rotate(${a}deg)`})),{duration:1500,easing:'ease-out'});
 }
 
 // ── DASHBOARD ─────────────────────────────────────────────
