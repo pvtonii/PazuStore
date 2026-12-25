@@ -301,7 +301,7 @@ document.addEventListener('touchend', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '50';
+const APP_VERSION = '51';
 const APP_VERSION_DATE = 'Dec 25, 2026';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
@@ -786,6 +786,27 @@ function matchWords(haystack, query){
   const h=(haystack||'').toLowerCase();
   return words.every(w=>h.includes(w));
 }
+// Hoje no fuso do aparelho (toISOString usa UTC: à noite já daria a data de amanhã)
+function hojeISO(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+// <option>s de uma lista configurável. Na edição, um valor que saiu das Configurações continua
+// aparecendo e selecionado: sem isso o navegador trocaria pelo primeiro da lista, sem avisar
+function opcoes(lista, editando, atual){
+  const v=atual||'';
+  const extra=editando&&!lista.includes(v)?`<option value="${esc(v)}" selected>${esc(v)||'— Escolha'}</option>`:'';
+  return extra+lista.map(x=>`<option value="${esc(x)}" ${editando&&v===x?'selected':''}>${esc(x)}</option>`).join('');
+}
+// Índice por SKU, válido só durante um render(): procurar na lista inteira a cada linha
+// travava as telas com 1.500+ peças. Fora do render cai na busca normal, sempre atual
+let IDX=null;
+function indexar(){
+  const inv=new Map(), lst=new Map();
+  S.inventario.forEach(i=>{ if(!inv.has(i.sku)) inv.set(i.sku,i); });
+  S.listagem.forEach(l=>{ const a=lst.get(l.sku); if(a) a.push(l); else lst.set(l.sku,[l]); });
+  return {inv,lst};
+}
+function invDe(sku){ return IDX?IDX.inv.get(sku):S.inventario.find(i=>i.sku===sku); }
+function lstDe(sku){ return IDX?(IDX.lst.get(sku)||[]):S.listagem.filter(l=>l.sku===sku); }
+function vendaDe(sku){ return lstDe(sku).find(l=>l.status==='Vendido'); }
 function genSKU(){
   const nums=S.inventario.map(i=>{
     const m=String(i.sku||'').match(/^GP-(\d+)$/);
@@ -796,7 +817,7 @@ function genSKU(){
 }
 // Helper: retorna a localização física de um item pelo SKU (ou null se vazia)
 function getLoc(sku){
-  const inv=S.inventario.find(i=>i.sku===sku);
+  const inv=invDe(sku);
   return inv && inv.localizacao ? String(inv.localizacao).trim() : '';
 }
 // Renderiza badge de localização (ou "sem local" discreto se vazio)
@@ -824,7 +845,7 @@ function isRetUrgente(item){
 // Renderiza badge "retornável" — vermelho urgente se ≥20 dias, neutro caso contrário
 function retBadge(sku, opts){
   opts=opts||{};
-  const inv=S.inventario.find(i=>i.sku===sku);
+  const inv=invDe(sku);
   if(!inv || !inv.retornavel) return '';
   if(getSV(sku)==='Vendido') return ''; // vendido não precisa devolver
   const urgente=isRetUrgente(inv);
@@ -841,7 +862,7 @@ function cleanDate(v){
   const m=s.match(/^(\d{4}-\d{2}-\d{2})/);
   return m?m[1]:'';
 }
-function fm(v){ return '$'+(parseFloat(v)||0).toFixed(2); }
+function fm(v){ const n=parseFloat(v)||0, t=Math.abs(n).toFixed(2); return (n<0&&t!=='0.00'?'-$':'$')+t; }
 // Versão compacta pra caber em espaços estreitos (ex: barra de gráfico): $2024.80 -> $2k
 function fmCompact(v){
   const n=parseFloat(v)||0, sign=n<0?'-':'', abs=Math.abs(n);
@@ -851,7 +872,7 @@ function fmCompact(v){
   }
   return sign+'$'+Math.round(abs);
 }
-function getVV(sku){ const l=S.listagem.find(l=>l.sku===sku&&l.status==='Vendido'); return l?parseFloat(l.valorVendido)||0:0; }
+function getVV(sku){ const l=vendaDe(sku); return l?parseFloat(l.valorVendido)||0:0; }
 // Helpers de embalagem — suportam formato novo (array embalagens) e legado (embalagemId único)
 function lstEmbalagens(l){
   if(!l) return [];
@@ -860,7 +881,7 @@ function lstEmbalagens(l){
     return l.embalagens.map(e=>({
       insumoId:e.insumoId||e.id||'',
       qtd:parseFloat(e.qtd)||1,
-      custoUnit:parseFloat(e.custoUnit)||0,
+      custoUnit:parseFloat(e.custoUnit)||0, baixado:e.baixado,
     }));
   }
   // Pode vir como JSON string do Supabase
@@ -871,7 +892,7 @@ function lstEmbalagens(l){
         return arr.map(e=>({
           insumoId:e.insumoId||e.id||'',
           qtd:parseFloat(e.qtd)||1,
-          custoUnit:parseFloat(e.custoUnit)||0,
+          custoUnit:parseFloat(e.custoUnit)||0, baixado:e.baixado,
         }));
       }
     }catch(_){}
@@ -882,16 +903,20 @@ function lstEmbalagens(l){
   }
   return [];
 }
+// Quanto esta embalagem tirou mesmo do estoque (pode ser menos que qtd, se faltava). Vendas antigas não têm o registro
+function embBaixado(e){ return e.baixado==null?(parseFloat(e.qtd)||0):(parseFloat(e.baixado)||0); }
 function getEmb(sku){
-  const l=S.listagem.find(l=>l.sku===sku&&l.status==='Vendido');
-  if(!l) return 0;
+  const l=vendaDe(sku);
+  return l?getEmbDe(l):0;
+}
+function getEmbDe(l){
   // Se já tem custoEmbalagem total salvo, usa direto (snapshot histórico)
   if(l.custoEmbalagem!==undefined && l.custoEmbalagem!==null && l.custoEmbalagem!=='') return parseFloat(l.custoEmbalagem)||0;
   // Senão calcula do array
   return lstEmbalagens(l).reduce((s,e)=>s+e.qtd*e.custoUnit,0);
 }
 function getEmbNome(sku){
-  const l=S.listagem.find(l=>l.sku===sku&&l.status==='Vendido');
+  const l=vendaDe(sku);
   if(!l) return '';
   const arr=lstEmbalagens(l);
   if(!arr.length) return '';
@@ -902,7 +927,7 @@ function getEmbNome(sku){
   }).join(', ');
 }
 function getSV(sku){
-  const ls=S.listagem.filter(l=>l.sku===sku);
+  const ls=lstDe(sku);
   if(!ls.length) return '';
   if(ls.some(l=>l.status==='Vendido')) return 'Vendido';
   if(ls.some(l=>l.status==='Ativo')) return 'Ativo';
@@ -960,6 +985,37 @@ function fabAction(){
 
 // ── RENDER ────────────────────────────────────────────────
 function render(){
+  // Mesma lista e mesmos filtros: mantém quantas linhas já estavam desenhadas, pra não pular a rolagem
+  const chave=JSON.stringify([tab,invF,invQ,invSexo,invStatus,invSort,lstF,lstQ]);
+  if(chave!==listaChave){ listaChave=chave; listaAte=LISTA_BLOCO; }
+  LISTA=null; IDX=indexar();
+  try{ desenhar(); }finally{ IDX=null; }
+  vigiarLista();
+}
+// ── LISTAS LONGAS ─────────────────────────────────────────
+// Inventário e Listagem desenham em blocos conforme a rolagem: 1.500 linhas de uma vez travavam a tela
+const LISTA_BLOCO=80;
+let LISTA=null, listaAte=LISTA_BLOCO, listaChave='';
+function listaLonga(itens, linha){
+  LISTA={itens,linha};
+  return `<div class="card" id="listaCard" style="padding:0 14px">${itens.slice(0,listaAte).map(linha).join('')}</div>${itens.length>listaAte?'<div id="listaMais" style="height:1px"></div>':''}`;
+}
+const listaObs=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)) maisLinhas(); },{rootMargin:'2000px 0px'});
+function vigiarLista(){
+  listaObs.disconnect();
+  const fim=document.getElementById('listaMais');
+  if(fim) listaObs.observe(fim);
+}
+function maisLinhas(){
+  const card=document.getElementById('listaCard'), fim=document.getElementById('listaMais');
+  if(!LISTA||!card||!fim) return;
+  IDX=indexar();
+  try{ card.insertAdjacentHTML('beforeend',LISTA.itens.slice(listaAte,listaAte+LISTA_BLOCO).map(LISTA.linha).join('')); }finally{ IDX=null; }
+  listaAte+=LISTA_BLOCO;
+  if(listaAte>=LISTA.itens.length) fim.remove();
+  vigiarLista();
+}
+function desenhar(){
   const c=document.getElementById('content');
   document.body.classList.toggle('no-auth',!AUTH);
   if(!AUTH){ c.innerHTML=renderLogin(); return; }
@@ -1038,7 +1094,7 @@ function renderDash(){
   // (para não contar o mesmo item múltiplas vezes no total)
   const skusAtivos=[...new Set(activeLst.map(l=>l.sku))];
   const estTotal=skusAtivos.reduce((s,sku)=>{
-    const vals=activeLst.filter(l=>l.sku===sku)
+    const vals=lstDe(sku).filter(l=>l.status==='Ativo')
       .map(l=>parseFloat(l.valorAlterado)||parseFloat(l.valorListado)||0);
     return s+Math.max(...vals);
   },0);
@@ -1129,7 +1185,7 @@ function renderDash(){
           </div>
           <div style="text-align:right">
             <div style="font-size:13px;font-weight:500">${fm(getVV(i.sku))}</div>
-            <div class="pos" style="font-size:12px">+${fm(i.lucro)}</div>
+            <div class="${i.lucro>=0?'pos':'neg'}" style="font-size:12px">${i.lucro>=0?'+':''}${fm(i.lucro)}</div>
           </div>
         </div>`).join('')}
     </div>`:''}`;
@@ -1139,7 +1195,7 @@ function renderDash(){
 function getAguardandoEnvio(){
   return S.listagem.filter(l=>l.status==='Vendido'&&!l.enviado)
     .map(l=>{
-      const invItem=S.inventario.find(i=>i.sku===l.sku);
+      const invItem=invDe(l.sku);
       const dv=l.dataVenda?new Date(l.dataVenda+'T12:00:00'):null;
       const dias=dv?Math.max(0,Math.round((new Date().setHours(12,0,0,0)-dv)/86400000)):null;
       return {...l, nome:invItem?invItem.nome:l.sku, dias};
@@ -1200,7 +1256,7 @@ function renderWeekly(lst,inv){
     if(!weeks[wk]) weeks[wk]={vendas:0,investido:0,lucro:0,count:0};
     const vv=parseFloat(l.valorVendido)||0;
     const emb=parseFloat(l.custoEmbalagem)||0;
-    const invItem=inv.find(i=>i.sku===l.sku);
+    const invItem=invDe(l.sku);
     const pago=invItem?parseFloat(invItem.valorPago)||0:0;
     weeks[wk].vendas+=vv;
     weeks[wk].investido+=pago;
@@ -1226,7 +1282,7 @@ function renderWeekly(lst,inv){
     if(!months[mk]) months[mk]={vendas:0,investido:0,lucro:0,count:0};
     const vv=parseFloat(l.valorVendido)||0;
     const emb=parseFloat(l.custoEmbalagem)||0;
-    const invItem=inv.find(i=>i.sku===l.sku);
+    const invItem=invDe(l.sku);
     const pago=invItem?parseFloat(invItem.valorPago)||0:0;
     months[mk].vendas+=vv;
     months[mk].investido+=pago;
@@ -1247,7 +1303,7 @@ function renderWeekly(lst,inv){
         <div style="display:flex;justify-content:space-between;align-items:center">
           <div>
             <div style="font-size:13px;font-weight:500;color:var(--text)">${fmtWk(wk)}</div>
-            <div style="font-size:11px;color:var(--text2);margin-top:2px">${data.count} ${data.count===1?'item':'itens'} vendidos</div>
+            <div style="font-size:11px;color:var(--text2);margin-top:2px">${data.count} ${data.count===1?'item vendido':'itens vendidos'}</div>
           </div>
           <div style="display:flex;align-items:center">
             <div style="text-align:right">
@@ -1270,7 +1326,7 @@ function renderWeekly(lst,inv){
             <div style="display:flex;justify-content:space-between;align-items:center">
               <div>
                 <div style="font-size:13px;font-weight:500;color:var(--text)">${fmtMonth(mk)}</div>
-                <div style="font-size:11px;color:var(--text2);margin-top:2px">${data.count} ${data.count===1?'item':'itens'} vendidos</div>
+                <div style="font-size:11px;color:var(--text2);margin-top:2px">${data.count} ${data.count===1?'item vendido':'itens vendidos'}</div>
               </div>
               <div style="display:flex;align-items:center">
                 <div style="text-align:right">
@@ -1323,7 +1379,7 @@ function openMonthDetail(monthKey){
     if(!wks[wk]) wks[wk]={vendas:0,investido:0,lucro:0,count:0};
     const vv=parseFloat(l.valorVendido)||0;
     const emb=parseFloat(l.custoEmbalagem)||0;
-    const invItem=S.inventario.find(i=>i.sku===l.sku);
+    const invItem=invDe(l.sku);
     const pago=invItem?parseFloat(invItem.valorPago)||0:0;
     wks[wk].vendas+=vv; wks[wk].investido+=pago; wks[wk].lucro+=vv-pago-emb; wks[wk].count++;
     totVendas+=vv; totInvest+=pago; totLucro+=vv-pago-emb; totCount++;
@@ -1389,7 +1445,7 @@ function openWeekDetail(weekStart){
 
   // Build enriched items with calculated fields
   const items=soldInWeek.map(l=>{
-    const invItem=S.inventario.find(i=>i.sku===l.sku);
+    const invItem=invDe(l.sku);
     const pago=invItem?parseFloat(invItem.valorPago)||0:0;
     const vendido=parseFloat(l.valorVendido)||0;
     const custoEmb=getEmb(l.sku);
@@ -1486,7 +1542,7 @@ function renderInv(){
   else if(invStatus==='Em Estoque') items=items.filter(i=>{
     if(getSV(i.sku)==='Vendido') return false;
     // sem nenhuma listagem ativa
-    const ativas=S.listagem.filter(l=>l.sku===i.sku && l.status==='Ativo');
+    const ativas=lstDe(i.sku).filter(l=>l.status==='Ativo');
     return ativas.length===0;
   });
   // Sort
@@ -1522,9 +1578,7 @@ function renderInv(){
         ${cats.map(c=>`<option value="${c}" ${invF===c?'selected':''}>${c==='Todos'?'Todas as categorias':c}</option>`).join('')}
       </select>
     </div>
-    ${items.length===0?'<div class="empty">Nenhum item encontrado</div>':`
-    <div class="card" style="padding:0 14px">
-      ${items.map(i=>{
+    ${items.length===0?'<div class="empty">Nenhum item encontrado</div>':listaLonga(items,i=>{
         const vv=getVV(i.sku);
         const emb=getEmb(i.sku);
         const lucro=vv-(parseFloat(i.valorPago)||0)-emb;
@@ -1553,10 +1607,9 @@ function renderInv(){
           <div class="isub" style="margin-top:4px">
             <span>${i.localCompra||'—'}</span>
             <span>Compra: ${i.dataCompra||'—'}</span>
-            ${(()=>{const l=S.listagem.find(x=>x.sku===i.sku&&x.status==='Vendido');return l&&l.dataVenda?`<span>Venda: <b>${l.dataVenda}</b></span>`:''})()}
+            ${(()=>{const l=vendaDe(i.sku);return l&&l.dataVenda?`<span>Venda: <b>${l.dataVenda}</b></span>`:''})()}
           </div>
-        </div>`;}).join('')}
-    </div>`}`;
+        </div>`;})}`;
 }
 
 // ── TRACKING ──────────────────────────────────────────────
@@ -1627,7 +1680,7 @@ async function marcarEnviado(listingId){
 function renderLst(){
   const plats=['Todos',...S.config.plataformas];
   let items=S.listagem.filter(l=>{
-    const inv=S.inventario.find(i=>i.sku===l.sku);
+    const inv=invDe(l.sku);
     return matchWords([inv&&inv.localizacao, l.plataforma, inv&&inv.nome].join(' '), lstQ);
   });
   if(lstF!=='Todos') items=items.filter(l=>l.plataforma===lstF);
@@ -1639,10 +1692,8 @@ function renderLst(){
       <input id="lstSearch" placeholder="Buscar por localização, plataforma, item..." value="${esc(lstQ)}" oninput="lstQ=this.value;render();const el=document.getElementById('lstSearch');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}"/>${lstQ?iclear('lstSearch'):''}
     </div>
     <div class="frow">${plats.map(p=>`<button class="chip ${lstF===p?'active':''}" onclick="lstF='${p}';render()">${p}</button>`).join('')}</div>
-    ${items.length===0?'<div class="empty">Nenhum anúncio cadastrado</div>':`
-    <div class="card" style="padding:0 14px">
-      ${items.map(l=>{
-        const inv=S.inventario.find(i=>i.sku===l.sku), nome=inv?inv.nome:l.sku;
+    ${items.length===0?'<div class="empty">Nenhum anúncio cadastrado</div>':listaLonga(items,l=>{
+        const inv=invDe(l.sku), nome=inv?inv.nome:l.sku;
         return `<div class="irow ${l.status==='Vendido'?'vendido':''}">
           <div style="display:flex;justify-content:space-between;gap:8px">
             <div style="flex:1;min-width:0">
@@ -1671,8 +1722,7 @@ function renderLst(){
             </div>
           </div>
           <div class="isub" style="margin-top:4px"><span>Listado: ${l.dataListagem||'—'}</span>${l.dataVenda?`<span>Vendido: ${l.dataVenda}</span>`:''} ${l.formaPgto?`<span>${l.formaPgto}</span>`:''}</div>
-        </div>`;}).join('')}
-    </div>`}`;
+        </div>`;})}`;
 }
 
 
@@ -1798,7 +1848,7 @@ function openInsumoModal(item){
   // Para edição: usa valorPago salvo se existir; caso contrário deixa em branco (null = legado)
   const valorPagoSalvo = e && e.valorPago!=null && e.valorPago!=='' ? parseFloat(e.valorPago) : null;
   const valorPagoInicial = valorPagoSalvo!=null ? valorPagoSalvo.toFixed(2) : '';
-  const hoje=new Date().toISOString().slice(0,10);
+  const hoje=hojeISO();
   const dataInicial = e && e.dataCompra ? e.dataCompra : hoje;
   const ehEdicao = !!e;
   const ehLegado = ehEdicao && valorPagoSalvo==null;
@@ -1875,7 +1925,7 @@ async function saveInsumo(editId){
     const qtd = parseFloat(document.getElementById('i_qtd').value)||0;
     const valorPagoInput = document.getElementById('i_valor_pago').value;
     const valorPago = valorPagoInput===''||valorPagoInput==null ? null : (parseFloat(valorPagoInput)||0);
-    const dataCompra = document.getElementById('i_data').value || new Date().toISOString().slice(0,10);
+    const dataCompra = document.getElementById('i_data').value || hojeISO();
     const valorUnitario = (valorPago!=null && qtd>0) ? valorPago/qtd : 0;
     const completandoLegado = eraLegado && valorPago!=null && valorPago>0;
 
@@ -1960,7 +2010,7 @@ function openCompraInsumoModal(item){
           <div><label>Valor total ($)</label><input type="number" id="c_valor" placeholder="0.00" step="0.01"/></div>
         </div>
         <label>Data</label>
-        <input type="date" id="c_data" value="${new Date().toISOString().slice(0,10)}"/>
+        <input type="date" id="c_data" value="${hojeISO()}"/>
         <div id="c_preview" style="font-size:12px;color:var(--text2);margin-bottom:12px;padding:8px;background:var(--bg2);border-radius:6px;display:none"></div>
         <button class="btn btn-primary" style="width:100%;margin-top:4px" onclick="saveCompraInsumo('${e.id}')">Registrar compra</button>
       </div>
@@ -2132,7 +2182,7 @@ function relBuildSold(){
   // Constrói lista enriquecida de TODAS as vendas com dados úteis
   const sold=S.listagem.filter(l=>l.status==='Vendido');
   return sold.map(l=>{
-    const inv=S.inventario.find(i=>i.sku===l.sku);
+    const inv=invDe(l.sku);
     const pago=inv?parseFloat(inv.valorPago)||0:0;
     const vendido=parseFloat(l.valorVendido)||0;
     const custoEmb=parseFloat(l.custoEmbalagem)||0;
@@ -2865,6 +2915,7 @@ function buildAC(inputId, dropId, hiddenId){
   const drop=document.getElementById(dropId);
   if(!inp||!drop) return;
   inp.addEventListener('input',()=>{
+    document.getElementById(hiddenId).value='';   // mudou o texto: precisa escolher a peça de novo
     const q=inp.value.toLowerCase();
     const matches=S.inventario.filter(i=>matchWords([i.nome,i.sku].join(' '), q))
       .sort((a,b)=>(getSV(a.sku)==='Vendido'?1:0)-(getSV(b.sku)==='Vendido'?1:0))
@@ -2930,7 +2981,7 @@ function renderLotes(){
     <div class="card" style="padding:24px 14px;text-align:center">
       <div style="font-size:32px;margin-bottom:8px">📦</div>
       <div style="font-weight:500;margin-bottom:6px">Nenhum lote ainda</div>
-      <div style="font-size:13px;color:var(--text2);margin-bottom:14px">Comprou várias peças de uma vez? Crie um lote com o valor total e a quantidade — o custo de cada peça é calculado sozinho, e se alguma tiver defeito, o app redistribui.</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:14px">Comprou várias peças de uma vez? Crie um lote com o valor total e a quantidade — o custo de cada peça é calculado sozinho. Se alguma tiver defeito, o custo das outras não muda.</div>
       <button class="btn btn-primary" onclick="openLoteModal()">+ Novo lote</button>
     </div>`;
   return lotes.map(l=>{
@@ -2976,7 +3027,7 @@ function renderLotes(){
 
 function openLoteModal(id){
   const e=id?S.lotes.find(l=>l.id===id):null, c=S.config;
-  const hoje=new Date(); const hojeStr=hoje.getFullYear()+'-'+String(hoje.getMonth()+1).padStart(2,'0')+'-'+String(hoje.getDate()).padStart(2,'0');
+  const hojeStr=hojeISO();
   document.getElementById('mc').innerHTML=`
     <div class="mbg" onclick="if(event.target===this)cm()">
       <div class="modal">
@@ -2985,7 +3036,7 @@ function openLoteModal(id){
         <div class="ifield"><input id="lt_nome" value="${e?esc(e.nome):''}" placeholder="Ex: Goodwill bins 1/12"/>${iclear('lt_nome')}</div>
         <div class="form-row">
           <div><label>Data da compra</label><input type="date" id="lt_data" value="${e?e.dataCompra||'':hojeStr}"/></div>
-          <div><label>Local de compra</label><select id="lt_loc">${c.locaisCompra.map(x=>`<option ${e&&e.localCompra===x?'selected':''}>${x}</option>`).join('')}</select></div>
+          <div><label>Local de compra</label><select id="lt_loc">${opcoes(c.locaisCompra,e,e&&e.localCompra)}</select></div>
         </div>
         <div class="form-row">
           <div><label>Valor total pago ($)</label><input type="number" id="lt_total" value="${e?e.valorTotal:''}" placeholder="0.00" step="0.01" oninput="updLotePreview()"/></div>
@@ -3047,7 +3098,10 @@ function onInvLote(){
     pago.style.cssText='background:var(--bg2);color:var(--text2);cursor:not-allowed';
     if(l.dataCompra) document.getElementById('f_data').value=l.dataCompra;
     const loc=document.getElementById('f_loc');
-    if(l.localCompra && [...loc.options].some(o=>o.value===l.localCompra)) loc.value=l.localCompra;
+    if(l.localCompra){
+      if(![...loc.options].some(o=>o.value===l.localCompra)) loc.add(new Option(l.localCompra,l.localCompra));
+      loc.value=l.localCompra;
+    }
   }else{
     pago.readOnly=false; pago.style.cssText='';
   }
@@ -3085,16 +3139,16 @@ function openInvModal(item, loteIdIni){
           <div><label>Data da compra</label><input type="date" id="f_data" value="${e?e.dataCompra||'':''}"/></div>
         </div>
         <div class="form-row">
-          <div><label>Categoria</label><select id="f_cat">${c.categorias.map(x=>`<option ${e&&e.categoria===x?'selected':''}>${x}</option>`).join('')}</select></div>
-          <div><label>Estado</label><select id="f_est">${c.estadosCompra.map(x=>`<option ${e&&e.estadoCompra===x?'selected':''}>${x}</option>`).join('')}</select></div>
+          <div><label>Categoria</label><select id="f_cat">${opcoes(c.categorias,e,e&&e.categoria)}</select></div>
+          <div><label>Estado</label><select id="f_est">${opcoes(c.estadosCompra,e,e&&e.estadoCompra)}</select></div>
         </div>
         <div class="form-row">
           <div><label>Valor pago ($)</label><input type="number" id="f_pago" value="${e?e.valorPago||'':''}" placeholder="0.00" step="0.01"/></div>
-          <div><label>Local de compra</label><select id="f_loc">${c.locaisCompra.map(x=>`<option ${e&&e.localCompra===x?'selected':''}>${x}</option>`).join('')}</select></div>
+          <div><label>Local de compra</label><select id="f_loc">${opcoes(c.locaisCompra,e,e&&e.localCompra)}</select></div>
         </div>
         <div class="form-row">
           <div><label>Sexo (se for roupa)</label><select id="f_sex">${sexoOpts.map(o=>`<option value="${o.v}" ${e&&(e.sexo||'')===o.v?'selected':''}>${o.l}</option>`).join('')}</select></div>
-          <div><label>Status do item</label><select id="f_si">${c.statusItem.map(x=>`<option ${e&&e.statusItem===x?'selected':''}>${x}</option>`).join('')}</select></div>
+          <div><label>Status do item</label><select id="f_si">${opcoes(c.statusItem,e,e&&e.statusItem)}</select></div>
         </div>
         <label>Localização <span style="color:var(--text2);font-weight:400">(onde está guardado fisicamente)</span></label>
         <div class="ifield"><input id="f_localizacao" value="${e?esc(e.localizacao):''}" placeholder="Ex: Caixa 1, Prateleira A, Sacola azul..."/>${iclear('f_localizacao')}</div>
@@ -3151,7 +3205,7 @@ async function delLst(id){
     const embs=lstEmbalagens(l);
     for(const e of embs){
       const ins=S.insumos.find(i=>i.id===e.insumoId);
-      if(ins){ ins.qtdEstoque=(parseFloat(ins.qtdEstoque)||0)+(parseFloat(e.qtd)||0); pushUpsert('insumos',ins); }
+      if(ins){ ins.qtdEstoque=(parseFloat(ins.qtdEstoque)||0)+embBaixado(e); pushUpsert('insumos',ins); }
     }
   }
   S.listagem=S.listagem.filter(l=>l.id!==id);
@@ -3169,7 +3223,7 @@ function openLstModal(item){
   document.getElementById('mc').innerHTML=`
     <div class="mbg" onclick="if(event.target===this)cm()">
       <div class="modal">
-        <div class="mhdr"><h2>${e?'Editar anúncio':'Novo anúncio'}</h2><button class="xbtn" onclick="cm()">×</button></div>
+        <div class="mhdr"><h2>${!e?'Novo anúncio':e.id?'Editar anúncio':'Duplicar anúncio'}</h2><button class="xbtn" onclick="cm()">×</button></div>
         <label>Item</label>
         <input type="hidden" id="l_sku_val" value="${esc(editSku)}"/>
         <div class="ac-wrap">
@@ -3177,7 +3231,7 @@ function openLstModal(item){
           <div class="ac-drop" id="l_sku_drop"></div>
         </div>
         <div class="form-row">
-          <div><label>Plataforma</label><select id="l_plat">${c.plataformas.map(x=>`<option ${e&&e.plataforma===x?'selected':''}>${x}</option>`).join('')}</select></div>
+          <div><label>Plataforma</label><select id="l_plat">${opcoes(c.plataformas,e,e&&e.plataforma)}</select></div>
           <div><label>Data listagem</label><input type="date" id="l_data" value="${e?e.dataListagem||'':''}"/></div>
         </div>
         <div class="form-row">
@@ -3186,10 +3240,10 @@ function openLstModal(item){
         </div>
         <div class="form-row">
           <div><label>Valor vendido ($)</label><input type="number" id="l_vvnd" value="${e?e.valorVendido||'':''}" placeholder="0.00" step="0.01"/></div>
-          <div><label>Forma de pgto</label><select id="l_pgto"><option value="">—</option>${c.formasPgto.map(x=>`<option ${e&&e.formaPgto===x?'selected':''}>${x}</option>`).join('')}</select></div>
+          <div><label>Forma de pgto</label><select id="l_pgto"><option value="">—</option>${opcoes(c.formasPgto,e&&e.formaPgto,e&&e.formaPgto)}</select></div>
         </div>
         <label>Status</label>
-        <select id="l_st" onchange="toggleEmbField()">${c.statusVenda.map(x=>`<option ${(e?e.status===x:x==='Ativo')?'selected':''}>${x}</option>`).join('')}</select>
+        <select id="l_st" onchange="toggleEmbField()">${opcoes(c.statusVenda,true,e?e.status:'Ativo')}</select>
         <label>Data da venda</label>
         <input type="date" id="l_dvnd" value="${e?e.dataVenda||'':''}"/>
         <div id="l_emb_wrap" style="display:${e&&e.status==='Vendido'?'block':'none'}">
@@ -3241,8 +3295,7 @@ function renderEmbRows(){
   // Total
   let total=0;
   embs.forEach(emb=>{
-    const ins=insumos.find(i=>i.id===emb.insumoId);
-    if(ins){ total += (parseFloat(ins.valorUnitario)||0) * (parseFloat(emb.qtd)||0); }
+    total += (parseFloat(emb.custoUnit)||0) * (parseFloat(emb.qtd)||0);
   });
   document.getElementById('l_emb_total').innerHTML=`Total das embalagens: <b>${fm(total)}</b>`;
 }
@@ -3270,12 +3323,21 @@ function updateEmbRow(idx,field,value){
 function toggleEmbField(){
   const st=document.getElementById('l_st').value;
   document.getElementById('l_emb_wrap').style.display = st==='Vendido' ? 'block' : 'none';
+  // Sugere hoje como data da venda; se voltar atrás no status, tira a sugestão
+  const dv=document.getElementById('l_dvnd');
+  if(st==='Vendido'&&!dv.value){ dv.value=hojeISO(); dv.dataset.auto=dv.value; }
+  else if(st!=='Vendido'&&dv.dataset.auto&&dv.value===dv.dataset.auto){ dv.value=''; delete dv.dataset.auto; }
 }
 function openLstModalObj(l){ openLstModal(l); }
 async function saveLst(editId){
   const sku=document.getElementById('l_sku_val').value;
   if(!sku){ toast('Selecione um item','error'); return; }
   const status=document.getElementById('l_st').value;
+  if(!document.getElementById('l_plat').value){ toast('Escolha a plataforma','error'); return; }
+  if(status==='Vendido'){
+    if(document.getElementById('l_vvnd').value===''){ toast('Informe o valor vendido','error'); return; }
+    if(!document.getElementById('l_dvnd').value){ toast('Informe a data da venda','error'); return; }
+  }
   // Pegar registro anterior pra reverter estoque
   const oldListing = editId ? S.listagem.find(l=>l.id===editId) : null;
   const oldEmbs = (oldListing && oldListing.status==='Vendido') ? lstEmbalagens(oldListing) : [];
@@ -3284,26 +3346,26 @@ async function saveLst(editId){
   if(status==='Vendido'){
     const raw = window.__lstEmbs || [];
     // Filtrar entradas válidas (com insumoId e qtd > 0)
-    newEmbs = raw.filter(e=>e.insumoId && (parseFloat(e.qtd)||0)>0).map(e=>{
-      const ins=S.insumos.find(i=>i.id===e.insumoId);
-      return {
-        insumoId: e.insumoId,
-        qtd: parseInt(e.qtd)||1,
-        custoUnit: ins ? (parseFloat(ins.valorUnitario)||0) : (parseFloat(e.custoUnit)||0),
-      };
-    });
+    newEmbs = raw.filter(e=>e.insumoId && (parseFloat(e.qtd)||0)>0).map(e=>({
+      insumoId: e.insumoId,
+      qtd: parseInt(e.qtd)||1,
+      // Preço do dia em que a embalagem entrou na venda: editar depois não muda o lucro que já foi
+      custoUnit: parseFloat(e.custoUnit)||0,
+    }));
   }
   // Reverter estoque dos antigos (devolve qtd ao insumo)
   for(const oe of oldEmbs){
     const ins=S.insumos.find(i=>i.id===oe.insumoId);
-    if(ins){ ins.qtdEstoque=(parseFloat(ins.qtdEstoque)||0) + (parseFloat(oe.qtd)||0); }
+    if(ins){ ins.qtdEstoque=(parseFloat(ins.qtdEstoque)||0) + embBaixado(oe); }
   }
   // Debitar estoque dos novos
   const baixos=[];
   for(const ne of newEmbs){
     const ins=S.insumos.find(i=>i.id===ne.insumoId);
     if(ins){
-      ins.qtdEstoque=Math.max(0,(parseFloat(ins.qtdEstoque)||0) - (parseFloat(ne.qtd)||0));
+      const tinha=parseFloat(ins.qtdEstoque)||0;
+      ne.baixado=Math.min(Math.max(0,tinha),ne.qtd);
+      ins.qtdEstoque=tinha-ne.baixado;
       const qAtual=parseFloat(ins.qtdEstoque)||0;
       const min=parseFloat(ins.qtdMinima)||0;
       if(qAtual<=min) baixos.push(`${ins.nome} (${qAtual})`);
@@ -3316,7 +3378,9 @@ async function saveLst(editId){
     if(ins) pushUpsert('insumos',ins);
   }
   // Calcular custo total
-  const custoTotalEmb = newEmbs.reduce((s,e)=>s + (e.qtd*e.custoUnit), 0);
+  const chaveEmbs=a=>JSON.stringify(a.map(e=>[e.insumoId,e.qtd,e.custoUnit]));
+  const mesmasEmbs=oldListing && oldListing.status==='Vendido' && chaveEmbs(oldEmbs)===chaveEmbs(newEmbs);
+  const custoTotalEmb = mesmasEmbs ? getEmbDe(oldListing) : newEmbs.reduce((s,e)=>s + (e.qtd*e.custoUnit), 0);
   const listing={
     id:editId||('L-'+Date.now()), sku,
     plataforma:document.getElementById('l_plat').value,
@@ -3487,7 +3551,8 @@ function openItemDetail(sku){
 
 function dupLst(l){
   // Open listing modal pre-filled with same item but blank id, blank platform, status=Ativo
-  const dup={...l, id:'', plataforma:'', status:'Ativo', valorVendido:'', dataVenda:'', formaPgto:''};
+  const dup={...l, id:'', plataforma:'', status:'Ativo', valorVendido:'', dataVenda:'', formaPgto:'',
+    trackingCode:'', enviado:false, embalagens:[], embalagemId:'', custoEmbalagem:0};
   openLstModal(dup);
 }
 function cm(){ document.getElementById('mc').innerHTML=''; }

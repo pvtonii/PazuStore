@@ -82,6 +82,11 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 - O sync sobe a fila antes de ler e refaz a leitura se algo foi gravado no meio
 - Peça nova entra por `insert` (não upsert): SKU já usado por outro aparelho passa pro próximo livre (`criarPeca`/`trocarSku`)
 
+- Dentro de `render()`, buscar por SKU com `invDe/lstDe/vendaDe` (índice), nunca `S.inventario.find` por linha: são 1.500+ peças
+- Inventário e Listagem usam `listaLonga()`: 80 linhas por vez conforme a rolagem; o render com os mesmos filtros mantém o que já estava desenhado
+- `<select>` de lista configurável usa `opcoes()`; "hoje" é `hojeISO()`, nunca `toISOString()`
+- Embalagem de uma venda guarda `custoUnit` (preço do dia) e `baixado` (o que saiu do estoque): não recalcular na edição
+
 ## Convenções de ID
 
 - SKU inventário: `GP-0001`, `GP-0002`...
@@ -97,4 +102,4 @@ Sem build, sem `npm install`, sem servidor necessário.
 
 ## Versão atual
 
-`APP_VERSION = '50'` (definido no JS, exibido em Configurações)
+`APP_VERSION = '51'` (definido no JS, exibido em Configurações)
