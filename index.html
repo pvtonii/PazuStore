@@ -35,7 +35,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent;}
 html{overflow-x:hidden;touch-action:manipulation;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;}
-body{min-height:100vh;margin:0;overflow-x:hidden;background:var(--bg2);}
+body{margin:0;overflow-x:hidden;background:var(--bg2);}
 body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden;}
 #app{max-width:480px;margin:0 auto;background:var(--bg2);overflow-x:hidden;}
 .topbar{background:#344C3D;color:#fff;padding:calc(var(--safe-top) + 10px) 16px 10px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:50;}
@@ -75,12 +75,16 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden;}
 .cal-sub{font-size:12px;color:var(--text2);margin-top:2px;}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
 .cal-dow{font-size:11px;color:var(--text2);text-align:center;padding:4px 0;font-weight:500;}
-.cal-day{min-height:62px;border-radius:8px;padding:5px 2px;text-align:center;background:var(--bg);min-width:0;}
+.cal-day{min-height:56px;border-radius:8px;padding:5px 2px;text-align:center;background:var(--bg);min-width:0;}
 .cal-day.has{background:var(--pink-50);cursor:pointer;}
 .cal-day.has:active{background:var(--pink-100);}
 .cal-day.none{background:var(--coral-50);}
 .cal-day.none .cal-num{color:var(--coral-400);}
 .cal-day.today{box-shadow:inset 0 0 0 1.5px var(--pink-400);}
+.mgrid.cal-rec{margin:12px 0 -12px;}
+.cal-rec .metric{cursor:pointer;padding:10px 12px;}
+.cal-rec .metric:active{background:var(--pink-50);}
+.cal-rec .mval{font-size:18px;}
 .cal-num{font-size:13px;font-weight:500;color:var(--text);}
 .cal-qtd{font-size:9.5px;color:var(--text2);margin-top:3px;white-space:nowrap;}
 .cal-val{font-size:11px;font-weight:500;color:var(--teal-600);margin-top:1px;white-space:nowrap;}
@@ -356,7 +360,7 @@ document.addEventListener('touchend', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '64';
+const APP_VERSION = '65';
 const APP_VERSION_DATE = '2026-12-25';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
@@ -2210,11 +2214,59 @@ function calNav(delta){
   calMes=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
   render();
 }
+// Recordes de venda por dia, com todo o histórico (não muda com o mês na tela). Data futura é erro de digitação: fora
+function calRecordes(sold){
+  const hoje=hojeISO(), dias={};
+  sold.forEach(it=>{
+    const d=(it.dataVenda||'').slice(0,10);
+    if(!/^\d{4}-\d\d-\d\d$/.test(d)||isNaN(new Date(d+'T12:00:00Z'))||d>hoje) return;
+    const x=dias[d]||(dias[d]={dia:d,valor:0,lucro:0,items:[]});
+    x.valor+=it.vendido; x.lucro+=it.lucro; x.items.push(it);
+  });
+  const lista=Object.values(dias).sort((a,b)=>a.dia<b.dia?-1:1);
+  if(!lista.length) return null;
+  const soma=(iso,n)=>{ const d=new Date(iso+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
+  const qtd=lista.reduce((m,x)=>x.items.length>m.items.length||(x.items.length===m.items.length&&x.valor>m.valor)?x:m);
+  const valor=lista.reduce((m,x)=>x.valor>m.valor?x:m);
+  let seq=null, atual=null;
+  lista.forEach(x=>{
+    if(atual&&soma(atual.fim,1)===x.dia){ atual.fim=x.dia; atual.n++; }
+    else atual={ini:x.dia,fim:x.dia,n:1,valor:0,items:[]};
+    atual.valor+=x.valor; atual.items.push(...x.items);
+    if(!seq||atual.n>seq.n||(atual.n===seq.n&&atual.valor>seq.valor)) seq=atual;
+  });
+  // Últimos 3 meses até ontem (hoje ainda pode vender), sem contar antes da primeira venda
+  const [y,m,d]=hoje.split('-').map(Number);
+  let ini=new Date(Date.UTC(y,m-4,Math.min(d,new Date(Date.UTC(y,m-3,0)).getUTCDate()))).toISOString().slice(0,10);
+  if(lista[0].dia>ini) ini=lista[0].dia;
+  const vazios=[];
+  for(let k=soma(hoje,-1);k>=ini;k=soma(k,-1)) if(!dias[k]) vazios.push(k);
+  return {qtd,valor,seq,vazios};
+}
+function calRecordesHtml(sold){
+  const r=calRecordes(sold);
+  if(!r) return '';
+  const nv=n=>n+(n===1?' venda':' vendas'), nd=n=>n+(n===1?' dia':' dias');
+  const porValor=a=>[...a].sort((x,y)=>y.vendido-x.vendido);
+  const C=window.__relCache;
+  [['cal_rqtd',r.qtd],['cal_rvalor',r.valor]].forEach(([k,x])=>{ C[k]={title:fd(x.dia),subtitle:`${fm(x.valor)} · lucro ${fm(x.lucro)}`,items:porValor(x.items),renderItem:relRowItem}; });
+  C.cal_rseq={title:'Maior sequência: '+nd(r.seq.n),subtitle:`${fd(r.seq.ini)} a ${fd(r.seq.fim)} · ${fm(r.seq.valor)}`,items:[...r.seq.items].sort((a,b)=>a.dataVenda<b.dataVenda?-1:1),renderItem:relRowItem};
+  C.cal_rvazios={title:'Dias sem venda',subtitle:'Últimos 3 meses',un:['dia','dias'],items:r.vazios,
+    renderItem:k=>`<div class="t5row"><span style="flex:1">${fd(k)}</span><span style="font-size:12px;color:var(--text2)">${new Date(k+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'})}</span></div>`};
+  const card=(k,lbl,val,sub)=>`<div class="metric" onclick="openRelList('${k}')"><div class="mlbl">${lbl}</div><div class="mval">${val}</div><div class="msub">${sub}</div></div>`;
+  return `<div class="mgrid cal-rec">
+    ${card('cal_rqtd','Dia com mais vendas',fd(r.qtd.dia),`${nv(r.qtd.items.length)}, ${fm(r.qtd.valor)}`)}
+    ${card('cal_rvalor','Dia de maior valor',fd(r.valor.dia),`${fm(r.valor.valor)} em ${nv(r.valor.items.length)}`)}
+    ${card('cal_rvazios','Dias sem venda',nd(r.vazios.length),'nos últimos 3 meses')}
+    ${card('cal_rseq','Maior sequência',nd(r.seq.n),`seguidos, ${fm(r.seq.valor)}`)}
+  </div>`;
+}
 function renderCal(){
   const [y,m]=calMes.split('-').map(Number);
   const porDia={};
   let totCount=0, totValor=0;
-  relBuildSold().forEach(it=>{
+  const sold=relBuildSold();
+  sold.forEach(it=>{
     if(!it.dataVenda||it.dataVenda.slice(0,7)!==calMes) return;
     const d=parseInt(it.dataVenda.slice(8,10));
     if(!porDia[d]) porDia[d]={count:0, valor:0, lucro:0, items:[]};
@@ -2258,7 +2310,8 @@ function renderCal(){
     <div class="cal-grid">
       ${['D','S','T','Q','Q','S','S'].map(w=>`<div class="cal-dow">${w}</div>`).join('')}
       ${cells}
-    </div>`;
+    </div>
+    ${calRecordesHtml(sold)}`;
 }
 
 // ── RELATÓRIOS ────────────────────────────────────────────
@@ -2380,7 +2433,7 @@ function openRelList(cacheKey){
         <div class="mhdr">
           <div style="flex:1;min-width:0">
             <h2 style="margin:0">${data.title}</h2>
-            <div style="font-size:11px;color:var(--text2);margin-top:3px">${data.subtitle} · ${data.items.length} ${data.items.length===1?'item':'itens'}</div>
+            <div style="font-size:11px;color:var(--text2);margin-top:3px">${data.subtitle} · ${data.items.length} ${(data.un||['item','itens'])[data.items.length===1?0:1]}</div>
           </div>
           <button class="fechar" onclick="fecharModal()">Fechar</button>
         </div>
