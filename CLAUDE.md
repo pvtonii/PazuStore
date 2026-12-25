@@ -87,6 +87,7 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 - `<select>` de lista configurável usa `opcoes()`; "hoje" é `hojeISO()`, nunca `toISOString()`. Data na tela é sempre `fd(iso)` (25-DEZ-26); no estado e no banco fica AAAA-MM-DD
 - Embalagem de uma venda guarda `custoUnit` (preço do dia) e `baixado` (o que saiu do estoque): não recalcular na edição
 
+- `:hover` só dentro de `@media(hover:hover)`: no iPhone o toque deixa a cor presa. Resposta ao toque é `:active`
 - Ícone é sempre `ico('nome', tamanho)` (traço, cor do texto), nunca emoji. Status de peça/anúncio é `etq()` (etiqueta). Cores só pelas variáveis do `:root` (os nomes `--pink-*` são históricos: hoje são o verde da marca)
 
 ## Convenções de ID
@@ -104,4 +105,4 @@ Sem build, sem `npm install`, sem servidor necessário.
 
 ## Versão atual
 
-`APP_VERSION = '58'` (definido no JS, exibido em Configurações)
+`APP_VERSION = '59'` (definido no JS, exibido em Configurações)

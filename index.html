@@ -50,7 +50,7 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden;}
 .sync-pill.error{background:var(--coral-50);color:var(--coral-800);border-color:var(--coral-100);}
 .sync-pill.error .dot{background:var(--coral-400);}
 .refresh-btn{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:none;background:transparent;color:#fff;cursor:pointer;padding:0;flex-shrink:0;transition:background .15s;}
-.refresh-btn:hover{background:rgba(255,255,255,.12);}
+@media(hover:hover){.refresh-btn:hover{background:rgba(255,255,255,.12);}}
 .refresh-btn:active{transform:scale(0.92);}
 .refresh-btn svg{width:19px;height:19px;}
 .refresh-btn.spinning svg{animation:spin 0.8s linear infinite;}
@@ -62,7 +62,7 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden;}
 .drawer-bg{position:fixed;top:0;left:0;right:0;bottom:calc(var(--nav-h) + var(--safe-bottom));background:rgba(0,0,0,.25);z-index:150;animation:fade-in .15s ease-out;}
 .drawer{position:fixed;right:max(10px, calc(50% - 230px));bottom:calc(var(--nav-h) + var(--safe-bottom) + 8px);width:210px;background:var(--bg);border-radius:14px;padding:6px;animation:pop-in .16s ease-out;transform-origin:bottom right;box-shadow:0 8px 28px rgba(0,0,0,.2);z-index:151;}
 .drawer-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:9px;cursor:pointer;transition:background .15s;}
-.drawer-item:hover{background:var(--bg2);}
+@media(hover:hover){.drawer-item:hover{background:var(--bg2);}}
 .drawer-item:active{background:var(--pink-50);}
 .drawer-item svg{width:20px;height:20px;color:var(--pink-600);flex-shrink:0;}
 .drawer-item .di-label{font-size:15px;font-weight:500;color:var(--text);}
@@ -87,19 +87,21 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden;}
 @keyframes pop-in{from{opacity:0;transform:scale(.92) translateY(6px);}to{opacity:1;transform:none;}}
 @keyframes fade-in{from{opacity:0;}to{opacity:1;}}
 
+/* :hover sempre dentro de @media(hover:hover): no iPhone o toque deixa o hover preso na linha */
 /* ── Relatórios — cards clicáveis ─────────────── */
 .rel-clickable{cursor:pointer;transition:transform .1s,box-shadow .15s;}
 .rel-clickable:active{transform:scale(0.99);}
-.rel-clickable:hover{box-shadow:0 2px 12px rgba(153,53,86,0.1);}
+@media(hover:hover){.rel-clickable:hover{box-shadow:0 2px 12px rgba(153,53,86,0.1);}}
 .rel-row{cursor:pointer;transition:background .12s;}
-.rel-row:hover{background:var(--pink-50);}
+@media(hover:hover){.rel-row:hover{background:var(--pink-50);}}
 .rel-row:active{background:var(--pink-100);}
 /* .t5row já tem padding:10px 0 (sem respiro lateral) — sem isso o destaque de toque
    ficava um retângulo fino que não chegava nas bordas do card (combo precisa vencer
    .t5row na especificidade, não importa a ordem no arquivo) */
-.t5row.rel-row{margin:0 -14px;padding:10px 14px;border-radius:8px;}
-.rel-bar-row{cursor:pointer;padding:8px 4px;margin:0 -4px;border-radius:6px;transition:background .12s;}
-.rel-bar-row:hover{background:var(--pink-50);}
+.t5row.rel-row{margin:0 -14px;padding:10px 14px;}
+.modal .t5row.rel-row{margin:0 -16px;padding:10px 16px;}
+.rel-bar-row{cursor:pointer;padding:8px 14px;margin:0 -14px;transition:background .12s;}
+@media(hover:hover){.rel-bar-row:hover{background:var(--pink-50);}}
 .rel-bar-row:active{background:var(--pink-100);}
 .vbar-wrap{display:flex;align-items:flex-end;gap:3px;height:120px;margin-bottom:2px;}
 .vbar-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:pointer;border-radius:6px;transition:background .12s;padding-top:2px;}
@@ -123,18 +125,25 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden;}
 .stitle{font-size:15px;font-weight:650;color:var(--text);margin-bottom:10px;}
 .card{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px;}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;font-size:13px;cursor:pointer;font-family:inherit;color:var(--text);transition:background .12s;}
-.btn:hover{background:var(--gray-50);}
+@media(hover:hover){.btn:hover{background:var(--gray-50);}}
+.btn:active{background:var(--gray-50);}
 .btn-primary{background:var(--pink-400);border-color:var(--pink-400);color:#fff;}
-.btn-primary:hover{background:#263A2E;}
+@media(hover:hover){.btn-primary:hover{background:#263A2E;}}
+.btn-primary:active{background:#263A2E;}
 .btn-sm{padding:5px 10px;font-size:12px;}
 /* Botão só de ícone (editar, excluir, duplicar, rastreio) */
 .ibtn{width:36px;height:40px;padding:0;border:0;justify-content:center;color:var(--text2);}
-.ibtn:hover{background:transparent;}.ibtn:active{background:var(--pink-50);}
+@media(hover:hover){.ibtn:hover{background:transparent;}}.ibtn:active{background:var(--pink-50);}
 .ibtn.on{color:var(--pink-600);}.ibtn.off{opacity:.45;}
 .acts{display:flex;margin-right:-8px;}
 .btn-danger{color:var(--coral-400);border-color:var(--coral-100);}
 input,select,textarea{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border);font-size:16px;font-family:inherit;background:var(--bg);color:var(--text);margin-bottom:10px;}
 select{appearance:none;-webkit-appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B665E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:15px;}
+input:where(:not([type=checkbox],[type=radio],[type=file])),select{height:38px;}
+/* Safari do iPhone: sem isto o campo de data não encolhe, invade o vizinho e fica mais alto */
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;}
+.form-row>*{min-width:0;}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pink-400);}
 label{font-size:12px;color:var(--text2);display:block;margin-bottom:3px;}
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
@@ -186,7 +195,8 @@ label{font-size:12px;color:var(--text2);display:block;margin-bottom:3px;}
 .sbar input{height:46px;border-radius:14px;padding-left:38px;padding-right:30px;margin-bottom:0;}
 .sbar svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--gray-400);pointer-events:none;}
 .ifield{position:relative;}
-.ifield input{padding-right:30px;}
+.ifield{margin-bottom:10px;}
+.ifield input{padding-right:30px;margin-bottom:0;}
 .iclear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:20px;height:20px;border:none;background:var(--gray-100);color:var(--text2);border-radius:50%;font-size:12px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;}
 .iclear:active{background:var(--gray-400);color:#fff;}
 .frow{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;}
@@ -268,17 +278,20 @@ body.no-auth .content{padding:0;}
 .ac-drop.open{display:block;}
 .ac-item{padding:10px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border);overflow:hidden;}
 .ac-item:last-child{border-bottom:none;}
-.ac-item:hover,.ac-item.selected{background:var(--pink-50);}
+@media(hover:hover){.ac-item:hover{background:var(--pink-50);}}
+.ac-item:active,.ac-item.selected{background:var(--pink-50);}
 .ac-item .ac-name{font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
 .ac-item .ac-sku{font-size:11px;color:var(--text2);font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .notice{background:var(--amber-50);border:1px solid var(--amber-100);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--amber-800);margin-bottom:14px;}
 /* clickable week rows */
 .wk-row{cursor:pointer;transition:background .12s;margin:0 -14px;padding-left:14px;padding-right:14px;}
-.wk-row:hover,.wk-row:active{background:var(--pink-50);}
+@media(hover:hover){.wk-row:hover{background:var(--pink-50);}}
+.wk-row:active{background:var(--pink-50);}
 .wk-row .wk-chev{color:var(--gray-400);font-size:18px;margin-left:6px;line-height:1;flex-shrink:0;}
 /* ver mais button + months section */
 .vm-btn{width:100%;background:transparent;border:none;color:var(--text2);font-size:12px;font-weight:500;padding:14px 0;cursor:pointer;display:flex;align-items:center;justify-content:center;border-top:1px solid var(--border);margin-top:0;}
-.vm-btn:hover,.vm-btn:active{color:var(--text);}
+@media(hover:hover){.vm-btn:hover{color:var(--text);}}
+.vm-btn:active{color:var(--text);}
 .vm-divider{font-size:12px;font-weight:600;color:var(--text2);padding:8px 0 6px;border-bottom:1px solid var(--border);margin:0 -14px 0;padding-left:14px;padding-right:14px;}
 /* week detail modal */
 .wd-item{padding:12px 0;border-bottom:1px solid var(--border);}
@@ -338,7 +351,7 @@ document.addEventListener('touchend', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '58';
+const APP_VERSION = '59';
 const APP_VERSION_DATE = '2026-12-25';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
