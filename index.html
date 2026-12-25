@@ -270,6 +270,12 @@ body.no-auth .content{padding:0;}
 .form-err{color:var(--coral-800);background:var(--coral-50);border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:12px;}
 .form-err:empty{display:none;}
 /* toast */
+.upd{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:24px;animation:fade-in .15s ease-out;}
+.upd-box{background:var(--bg);color:var(--text);border-radius:16px;padding:22px 20px 20px;width:100%;max-width:340px;text-align:center;}
+.upd-box h2{font-size:18px;font-weight:600;margin-bottom:8px;}
+.upd-box p{font-size:14px;line-height:1.45;color:var(--text2);margin-bottom:16px;}
+.upd-box .btn{width:100%;padding:13px;font-size:15px;}
+.upd-box .btn:disabled{opacity:.6;}
 .toast-wrap{position:fixed;top:calc(var(--safe-top) + 64px);left:50%;transform:translateX(-50%);width:calc(100% - 32px);max-width:448px;z-index:500;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
 .toast{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;font-size:13px;font-weight:500;box-shadow:0 4px 16px rgba(0,0,0,0.13);pointer-events:all;animation:toastIn .25s cubic-bezier(0.34,1.56,0.64,1);backdrop-filter:blur(8px);}
 .toast.out{animation:toastOut .2s ease-in forwards;}
@@ -371,7 +377,7 @@ document.addEventListener('touchmove', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '66';
+const APP_VERSION = '67';
 const APP_VERSION_DATE = '2026-12-25';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
@@ -779,6 +785,54 @@ async function forceRefresh(){
   }
 }
 
+// ── VERSÃO NOVA ───────────────────────────────────────────
+// Compara com o index.html publicado ao voltar pra tela e a cada 5 min. O aviso obriga a atualizar,
+// mas só aparece quando não há janela aberta nem nada sendo digitado. O que falta enviar está na FILA e sobrevive.
+let versaoNova=false;
+async function versaoNoAr(){
+  try{
+    const r=await fetch(location.pathname,{cache:'no-cache'});   // revalida: sem mudança, não baixa de novo
+    if(!r.ok) return null;
+    const m=(await r.text()).match(/const APP_VERSION = '(\d+)'/);
+    return m?Number(m[1]):null;
+  }catch(e){ return null; }
+}
+async function checarVersao(){
+  if(document.hidden||versaoNova) return;
+  versaoNova=(await versaoNoAr())>Number(APP_VERSION);
+  avisarVersao();
+}
+function avisarVersao(){
+  if(!versaoNova||!AUTH||document.hidden||document.getElementById('upd')) return;
+  const a=document.activeElement;
+  if(document.getElementById('mc').innerHTML.trim()||document.getElementById('maisDrawer')) return;
+  if((a&&['INPUT','SELECT','TEXTAREA'].includes(a.tagName))||[...document.querySelectorAll('[id^="nt_"]')].some(e=>e.value)) return;
+  const el=document.createElement('div');
+  el.id='upd'; el.className='upd';
+  el.innerHTML=`<div class="upd-box" role="alertdialog" aria-modal="true" aria-labelledby="updT">
+    <h2 id="updT">Tem versão nova do app</h2>
+    <p id="updMsg">Toque em Atualizar para continuar. Leva poucos segundos e nada do que você salvou se perde.</p>
+    <button class="btn btn-primary" id="updBtn" onclick="atualizarApp()">Atualizar</button></div>`;
+  el.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+  document.body.appendChild(el);
+  document.getElementById('updBtn').focus();
+}
+async function atualizarApp(){
+  const btn=document.getElementById('updBtn');
+  btn.disabled=true; btn.textContent='Atualizando...';
+  // Sem internet, recarregar deixaria a tela em branco
+  if(await versaoNoAr()===null){
+    document.getElementById('updMsg').textContent='Sem conexão agora. Confira a internet e toque de novo.';
+    btn.disabled=false; btn.textContent='Atualizar';
+    return;
+  }
+  await Promise.race([enviarFila(),new Promise(ok=>setTimeout(ok,5000))]);
+  forceRefresh();
+}
+document.addEventListener('visibilitychange',checarVersao);
+setInterval(checarVersao,300000);
+setInterval(avisarVersao,3000);   // achou versão nova com janela aberta: espera fechar
+
 // ── FILA DE ENVIO ─────────────────────────────────────────
 // Toda gravação entra nesta fila, guardada no aparelho, e só sai quando o servidor confirma.
 // Sem internet ela espera: o app tenta de novo ao abrir, ao voltar pra tela, ao reconectar e a cada 30s.
@@ -974,10 +1028,10 @@ function cleanDate(v){
   const m=s.match(/^(\d{4}-\d{2}-\d{2})/);
   return m?m[1]:'';
 }
-// Data na tela: 25-12-26 (dia-mês-ano). Só exibição: no estado e no banco continua AAAA-MM-DD
+// Data na tela: 25/12/26 (dia/mês/ano). Só exibição: no estado e no banco continua AAAA-MM-DD
 function fd(iso){
   const m=String(iso||'').match(/^\d\d(\d\d)-(\d\d)-(\d\d)/);
-  return m?`${m[3]}-${m[2]}-${m[1]}`:(iso||'—');
+  return m?`${m[3]}/${m[2]}/${m[1]}`:(iso||'—');
 }
 function fm(v){ const n=parseFloat(v)||0, t=Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+\.)/g,','); return (n<0&&t!=='0.00'?'-$':'$')+t; }
 // Versão compacta pra caber em espaços estreitos (ex: barra de gráfico): $2024.80 -> $2k

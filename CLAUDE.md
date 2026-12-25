@@ -85,8 +85,10 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 
 - Dentro de `render()`, buscar por SKU com `invDe/lstDe/vendaDe` (índice), nunca `S.inventario.find` por linha: são 1.500+ peças
 - Inventário e Listagem usam `listaLonga()`: 80 linhas por vez conforme a rolagem; o render com os mesmos filtros mantém o que já estava desenhado
-- `<select>` de lista configurável usa `opcoes()`; "hoje" é `hojeISO()`, nunca `toISOString()`. Data na tela é sempre `fd(iso)` (25-12-26); no estado e no banco fica AAAA-MM-DD
+- `<select>` de lista configurável usa `opcoes()`; "hoje" é `hojeISO()`, nunca `toISOString()`. Data na tela é sempre `fd(iso)` (25/12/26); no estado e no banco fica AAAA-MM-DD
 - Embalagem de uma venda guarda `custoUnit` (preço do dia) e `baixado` (o que saiu do estoque): não recalcular na edição
+
+- **Publicar exige subir `APP_VERSION`** (só número, nesse formato exato): `checarVersao()` lê esse valor no `index.html` do ar e, se for maior, obriga quem está com o app aberto a atualizar
 
 - `:hover` só dentro de `@media(hover:hover)`: no iPhone o toque deixa a cor presa. Resposta ao toque é `:active`
 - Ícone é sempre `ico('nome', tamanho)` (traço, cor do texto), nunca emoji. Status de peça/anúncio é `etq()` (etiqueta). Cores só pelas variáveis do `:root` (os nomes `--pink-*` são históricos: hoje são o verde da marca)
@@ -106,4 +108,4 @@ Sem build, sem `npm install`, sem servidor necessário.
 
 ## Versão atual
 
-`APP_VERSION = '66'` (definido no JS, exibido em Configurações)
+`APP_VERSION = '67'` (definido no JS, exibido em Configurações)
