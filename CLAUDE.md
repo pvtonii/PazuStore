@@ -74,6 +74,7 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 - Funções de render retornam HTML string e são atribuídas a `innerHTML`
 - IDs de elementos do DOM são criados dinamicamente — não existem no HTML base
 - `cm()` fecha qualquer modal limpando `innerHTML` do `#mc`
+- Botão "Fechar" e toque fora chamam `fecharModal()`, que pergunta antes de descartar o que foi alterado; `cm()` direto só depois de salvar
 - `render()` redesenha a aba ativa completa
 - Funções `open*Modal()` recebem objeto ou nada (novo item)
 - Sync Supabase: `sbGet/sbUpsert/sbPatch/sbDelete` → PostgREST via `sbFetch`. `sbGet` pagina de 1.000 em 1.000: o `order` tem que terminar na chave da tabela
@@ -105,4 +106,4 @@ Sem build, sem `npm install`, sem servidor necessário.
 
 ## Versão atual
 
-`APP_VERSION = '62'` (definido no JS, exibido em Configurações)
+`APP_VERSION = '63'` (definido no JS, exibido em Configurações)

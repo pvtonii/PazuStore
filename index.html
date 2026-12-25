@@ -219,10 +219,12 @@ label{font-size:12px;color:var(--text2);display:block;margin-bottom:3px;}
 .chip.active{background:var(--pink-400);color:#fff;border-color:var(--pink-400);}
 .empty{text-align:center;color:var(--text2);font-size:14px;padding:32px 0;}
 .mbg{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:200;display:flex;align-items:flex-end;justify-content:center;}
-.modal{background:var(--bg);border-radius:16px 16px 0 0;width:100%;max-width:480px;max-height:88vh;overflow-y:auto;overflow-x:hidden;padding:20px 16px 40px;}
-.mhdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
-.mhdr h2{font-size:17px;font-weight:650;color:var(--text);}
-.xbtn{background:none;border:none;font-size:22px;cursor:pointer;color:var(--gray-400);padding:0 4px;line-height:1;}
+.modal{background:var(--bg);border-radius:16px 16px 0 0;width:100%;max-width:480px;max-height:88vh;overflow-y:auto;overflow-x:hidden;padding:0 16px 40px;}
+/* Topo fixo: o Fechar continua à vista com a janela rolada */
+.mhdr{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;z-index:20;background:var(--bg);margin:0 -16px 12px;padding:12px 16px 10px;border-bottom:1px solid var(--border);}
+.mhdr h2{min-width:0;overflow-wrap:anywhere;font-size:17px;font-weight:650;color:var(--text);}
+.fechar{flex-shrink:0;height:44px;padding:0 18px;border:none;border-radius:22px;background:var(--bg2);color:var(--pink-800);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;}
+.fechar:active{background:var(--pink-50);}
 .cfg-sec{margin-bottom:22px;}
 .cfg-sec h3{font-size:14px;font-weight:500;color:var(--text);margin-bottom:10px;}
 .tlist{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;}
@@ -358,7 +360,7 @@ document.addEventListener('touchend', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '62';
+const APP_VERSION = '63';
 const APP_VERSION_DATE = '2026-12-25';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
@@ -542,9 +544,9 @@ async function doLogout(){
 }
 function openSenhaModal(){
   document.getElementById('mc').innerHTML=`
-    <div class="mbg" onclick="if(event.target===this)cm()">
+    <div class="mbg" onclick="if(event.target===this)fecharModal()">
       <div class="modal">
-        <div class="mhdr"><h2>Trocar a senha</h2><button class="xbtn" onclick="cm()">×</button></div>
+        <div class="mhdr"><h2>Trocar a senha</h2><button class="fechar" onclick="fecharModal()">Fechar</button></div>
         <form class="pw-form" onsubmit="saveSenha(event)">
           <input type="email" autocomplete="username" value="${esc(AUTH?.email)}" hidden>
           <label for="pwAtual">Senha atual</label><input type="password" id="pwAtual" autocomplete="current-password">
@@ -1481,11 +1483,11 @@ function openMonthDetail(monthKey){
   const monthName=new Date(y,m-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase());
 
   document.getElementById('mc').innerHTML=`
-    <div class="mbg" onclick="if(event.target===this)cm()">
+    <div class="mbg" onclick="if(event.target===this)fecharModal()">
       <div class="modal">
         <div class="mhdr">
           <h2>${monthName}</h2>
-          <button class="xbtn" onclick="cm()">×</button>
+          <button class="fechar" onclick="fecharModal()">Fechar</button>
         </div>
         ${totCount?`
           <div class="wd-summary">
@@ -1564,11 +1566,11 @@ function openWeekDetail(weekStart){
   const titulo=fd(weekStart)+' – '+fd(sunStr);
 
   document.getElementById('mc').innerHTML=`
-    <div class="mbg" onclick="if(event.target===this)cm()">
+    <div class="mbg" onclick="if(event.target===this)fecharModal()">
       <div class="modal">
         <div class="mhdr">
           <h2>Vendas · ${titulo}</h2>
-          <button class="xbtn" onclick="cm()">×</button>
+          <button class="fechar" onclick="fecharModal()">Fechar</button>
         </div>
         ${items.length?`
           <div class="wd-summary">
@@ -1727,9 +1729,9 @@ async function addTrackingPrompt(listingId){
   const l=S.listagem.find(x=>x.id===listingId);
   if(!l){ toast('Anúncio não encontrado','error'); return; }
   document.getElementById('mc').innerHTML=`
-    <div class="mbg" onclick="if(event.target===this)cm()">
+    <div class="mbg" onclick="if(event.target===this)fecharModal()">
       <div class="modal">
-        <div class="mhdr"><h2>Código de rastreio</h2><button class="xbtn" onclick="cm()">×</button></div>
+        <div class="mhdr"><h2>Código de rastreio</h2><button class="fechar" onclick="fecharModal()">Fechar</button></div>
         <label>Código (USPS, UPS, FedEx, DHL)</label>
         <div class="ifield"><input type="text" id="trk_inp" value="${esc(l.trackingCode)}" placeholder="Ex: 9400111899223456789012" autofocus/>${iclear('trk_inp')}</div>
         <div style="font-size:11px;color:var(--text2);margin-top:6px;margin-bottom:14px">A transportadora será detectada automaticamente.</div>
@@ -1942,9 +1944,9 @@ function openInsumoModal(item){
   const camposTravados = ehEdicao && !ehLegado;
   const unitAtual = e ? (parseFloat(e.valorUnitario)||0) : 0;
   document.getElementById('mc').innerHTML=`
-    <div class="mbg" onclick="if(event.target===this)cm()">
+    <div class="mbg" onclick="if(event.target===this)fecharModal()">
       <div class="modal">
-        <div class="mhdr"><h2>${e?'Editar insumo':'Novo insumo'}</h2><button class="xbtn" onclick="cm()">×</button></div>
+        <div class="mhdr"><h2>${e?'Editar insumo':'Novo insumo'}</h2><button class="fechar" onclick="fecharModal()">Fechar</button></div>
         ${ehLegado ? `
         <div class="card" style="padding:10px 12px;background:var(--amber-50);border-color:var(--amber-100);margin-bottom:12px">
           <div style="font-size:12px;color:var(--amber-800);line-height:1.4">${ico('alert')} Este insumo foi cadastrado antes do novo sistema. Informe o <b>valor pago real</b> e a <b>quantidade comprada original</b> pra completar o histórico.</div>
@@ -2082,9 +2084,9 @@ function openCompraInsumoModal(item){
   const e=(item&&typeof item==='object')?item:null;
   if(!e){ return; }
   document.getElementById('mc').innerHTML=`
-    <div class="mbg" onclick="if(event.target===this)cm()">
+    <div class="mbg" onclick="if(event.target===this)fecharModal()">
       <div class="modal">
-        <div class="mhdr"><h2>Comprar mais</h2><button class="xbtn" onclick="cm()">×</button></div>
+        <div class="mhdr"><h2>Comprar mais</h2><button class="fechar" onclick="fecharModal()">Fechar</button></div>
         <div style="font-size:13px;color:var(--text);margin-bottom:10px">
           <b>${e.nome}</b>
           <div style="font-size:11px;color:var(--text2);margin-top:2px">
@@ -2158,9 +2160,9 @@ async function saveCompraInsumo(insumoId){
 function openGastoModal(item){
   const e=(item&&typeof item==='object')?item:null;
   document.getElementById('mc').innerHTML=`
-    <div class="mbg" onclick="if(event.target===this)cm()">
+    <div class="mbg" onclick="if(event.target===this)fecharModal()">
       <div class="modal">
-        <div class="mhdr"><h2>${e?'Editar custo fixo':'Novo custo fixo'}</h2><button class="xbtn" onclick="cm()">×</button></div>
+        <div class="mhdr"><h2>${e?'Editar custo fixo':'Novo custo fixo'}</h2><button class="fechar" onclick="fecharModal()">Fechar</button></div>
         <label>Item / Descrição</label>
         <div class="ifield"><input id="g_item" value="${e?esc(e.item):''}" placeholder="Ex: Etiquetadora, estante..."/>${iclear('g_item')}</div>
         <div class="form-row">
@@ -2377,14 +2379,14 @@ function openRelList(cacheKey){
   const data = window.__relCache[cacheKey];
   if(!data){ return; }
   document.getElementById('mc').innerHTML=`
-    <div class="mbg" onclick="if(event.target===this)cm()">
+    <div class="mbg" onclick="if(event.target===this)fecharModal()">
       <div class="modal">
         <div class="mhdr">
           <div style="flex:1;min-width:0">
             <h2 style="margin:0">${data.title}</h2>
             <div style="font-size:11px;color:var(--text2);margin-top:3px">${data.subtitle} · ${data.items.length} ${data.items.length===1?'item':'itens'}</div>
           </div>
-          <button class="xbtn" onclick="cm()">×</button>
+          <button class="fechar" onclick="fecharModal()">Fechar</button>
         </div>
         <div>${data.items.map((it,idx)=>data.renderItem(it,idx)).join('')}</div>
       </div>
@@ -3114,9 +3116,9 @@ function openLoteModal(id){
   const e=id?S.lotes.find(l=>l.id===id):null, c=S.config;
   const hojeStr=hojeISO();
   document.getElementById('mc').innerHTML=`
-    <div class="mbg" onclick="if(event.target===this)cm()">
+    <div class="mbg" onclick="if(event.target===this)fecharModal()">
       <div class="modal">
-        <div class="mhdr"><h2>${e?'Editar lote':'Novo lote'}</h2><button class="xbtn" onclick="cm()">×</button></div>
+        <div class="mhdr"><h2>${e?'Editar lote':'Novo lote'}</h2><button class="fechar" onclick="fecharModal()">Fechar</button></div>
         <label>Nome <span style="color:var(--text2);font-weight:400">(opcional)</span></label>
         <div class="ifield"><input id="lt_nome" value="${e?esc(e.nome):''}" placeholder="Ex: Goodwill bins 1/12"/>${iclear('lt_nome')}</div>
         <div class="form-row">
@@ -3208,9 +3210,9 @@ function openInvModal(item, loteIdIni){
   const loteOpts = lotesOrdenados();
   const sexoOpts=[{v:'',l:'— Não aplicável'},{v:'F',l:'F · Feminino'},{v:'M',l:'M · Masculino'},{v:'U',l:'U · Unissex'}];
   document.getElementById('mc').innerHTML=`
-    <div class="mbg" onclick="if(event.target===this)cm()">
+    <div class="mbg" onclick="if(event.target===this)fecharModal()">
       <div class="modal">
-        <div class="mhdr"><h2>${e?'Editar item':'Novo item'}</h2><button class="xbtn" onclick="cm()">×</button></div>
+        <div class="mhdr"><h2>${e?'Editar item':'Novo item'}</h2><button class="fechar" onclick="fecharModal()">Fechar</button></div>
         ${S.lotes.length?`
         <label>Lote de compra</label>
         <select id="f_lote" onchange="onInvLote()">
@@ -3306,9 +3308,9 @@ function openLstModal(item){
   // Guardar em variável global temporária do modal pra ser manipulada dinamicamente
   window.__lstEmbs = embIniciais.map(x=>({...x}));
   document.getElementById('mc').innerHTML=`
-    <div class="mbg" onclick="if(event.target===this)cm()">
+    <div class="mbg" onclick="if(event.target===this)fecharModal()">
       <div class="modal">
-        <div class="mhdr"><h2>${!e?'Novo anúncio':e.id?'Editar anúncio':'Duplicar anúncio'}</h2><button class="xbtn" onclick="cm()">×</button></div>
+        <div class="mhdr"><h2>${!e?'Novo anúncio':e.id?'Editar anúncio':'Duplicar anúncio'}</h2><button class="fechar" onclick="fecharModal()">Fechar</button></div>
         <label>Item</label>
         <input type="hidden" id="l_sku_val" value="${esc(editSku)}"/>
         <div class="ac-wrap">
@@ -3547,11 +3549,11 @@ function openItemDetail(sku){
     </div>`;
 
   document.getElementById('mc').innerHTML=`
-    <div class="mbg" onclick="if(event.target===this)cm()">
+    <div class="mbg" onclick="if(event.target===this)fecharModal()">
       <div class="modal">
         <div class="mhdr">
           <h2>${inv.nome}${sexoBadge}</h2>
-          <button class="xbtn" onclick="cm()">×</button>
+          <button class="fechar" onclick="fecharModal()">Fechar</button>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
           ${locBadge(inv.sku)}
@@ -3641,6 +3643,17 @@ function dupLst(l){
   openLstModal(dup);
 }
 function cm(){ document.getElementById('mc').innerHTML=''; }
+// Fechar pelo botão ou tocando fora: pergunta antes se algo foi alterado. Depois de salvar é cm() direto.
+// Campo só leitura e escondido ficam de fora: o app troca o SKU sozinho (trocarSku)
+let modalIni='';
+function modalAgora(){
+  return JSON.stringify([...document.querySelectorAll('#mc input:not([readonly]):not([type=hidden]),#mc select,#mc textarea')]
+    .map(e=>e.type==='checkbox'?e.checked:e.value));
+}
+function fecharModal(){
+  if(modalAgora()!==modalIni && !confirm('Descartar o que você preencheu?')) return;
+  cm();
+}
 
 // ── SCROLL LOCK (trava o fundo enquanto um modal/drawer está aberto) ───────
 let scrollLockY=0;
@@ -3661,6 +3674,7 @@ function refreshModalLock(){
   // que o popover não cobre. O fundo dele já bloqueia rolagem via touchmove.
   const open=document.getElementById('mc').innerHTML.trim()!=='';
   setModalOpen(open);
+  modalIni=modalAgora();
 }
 new MutationObserver(refreshModalLock).observe(document.getElementById('mc'),{childList:true});
 
