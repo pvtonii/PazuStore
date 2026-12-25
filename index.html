@@ -338,7 +338,7 @@ document.addEventListener('touchend', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '56';
+const APP_VERSION = '57';
 const APP_VERSION_DATE = '2026-12-25';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
@@ -941,8 +941,8 @@ function cleanDate(v){
   const m=s.match(/^(\d{4}-\d{2}-\d{2})/);
   return m?m[1]:'';
 }
-// Data na tela: 25-dez-26. Só exibição: no estado e no banco continua AAAA-MM-DD
-const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+// Data na tela: 25-DEZ-26. Só exibição: no estado e no banco continua AAAA-MM-DD
+const MESES=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
 function fd(iso){
   const m=String(iso||'').match(/^\d\d(\d\d)-(\d\d)-(\d\d)/);
   return m&&MESES[m[2]-1]?`${m[3]}-${MESES[m[2]-1]}-${m[1]}`:(iso||'—');
