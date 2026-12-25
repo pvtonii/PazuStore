@@ -37,7 +37,7 @@
 html{overflow-x:hidden;touch-action:manipulation;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;}
 body{min-height:100vh;margin:0;overflow-x:hidden;background:var(--bg2);}
 body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden;}
-#app{max-width:430px;margin:0 auto;background:var(--bg2);overflow-x:hidden;}
+#app{max-width:480px;margin:0 auto;background:var(--bg2);overflow-x:hidden;}
 .topbar{background:#344C3D;color:#fff;padding:calc(var(--safe-top) + 10px) 16px 10px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:50;}
 .topbar h1{font-size:18px;font-weight:700;letter-spacing:-.01em;color:#fff;flex:1;}
 .logo{display:flex;flex-shrink:0;}
@@ -60,7 +60,7 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden;}
 /* ── Mais drawer ─────────────────────────────── */
 /* popover compacto ancorado acima da aba "Mais" — fundo para na tab bar, que segue visível e clicável (toque em Mais de novo fecha) */
 .drawer-bg{position:fixed;top:0;left:0;right:0;bottom:calc(var(--nav-h) + var(--safe-bottom));background:rgba(0,0,0,.25);z-index:150;animation:fade-in .15s ease-out;}
-.drawer{position:fixed;right:max(10px, calc(50% - 205px));bottom:calc(var(--nav-h) + var(--safe-bottom) + 8px);width:210px;background:var(--bg);border-radius:14px;padding:6px;animation:pop-in .16s ease-out;transform-origin:bottom right;box-shadow:0 8px 28px rgba(0,0,0,.2);z-index:151;}
+.drawer{position:fixed;right:max(10px, calc(50% - 230px));bottom:calc(var(--nav-h) + var(--safe-bottom) + 8px);width:210px;background:var(--bg);border-radius:14px;padding:6px;animation:pop-in .16s ease-out;transform-origin:bottom right;box-shadow:0 8px 28px rgba(0,0,0,.2);z-index:151;}
 .drawer-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:9px;cursor:pointer;transition:background .15s;}
 .drawer-item:hover{background:var(--bg2);}
 .drawer-item:active{background:var(--pink-50);}
@@ -111,9 +111,9 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden;}
 .vbar-bar{width:100%;max-width:22px;border-radius:4px 4px 2px 2px;transition:height .25s;min-height:2px;}
 .vbar-lbl{font-size:9.5px;color:var(--text2);margin-top:5px;}
 .vbar-lbl.champ{color:var(--teal-600);font-weight:700;}
-.content{padding:16px;padding-bottom:calc(var(--nav-h) + var(--safe-bottom) + 24px);max-width:430px;margin:0 auto;}
+.content{padding:16px;padding-bottom:calc(var(--nav-h) + var(--safe-bottom) + 24px);max-width:480px;margin:0 auto;}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:80;padding-bottom:env(safe-area-inset-bottom);background:var(--bg);border-top:1px solid var(--border);box-shadow:0 -4px 20px rgba(0,0,0,0.08);display:flex;align-items:flex-start;}
-@media(min-width:431px){.tabs{left:50%;right:auto;width:430px;transform:translateX(-50%);}}
+@media(min-width:481px){.tabs{left:50%;right:auto;width:480px;transform:translateX(-50%);}}
 .tab{flex:1;padding:8px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;border:none;background:transparent;color:var(--text2);font-size:11px;font-weight:500;font-family:inherit;transition:color .15s;min-height:var(--nav-h);position:relative;}
 .tab.active{color:var(--pink-600);font-weight:700;}
 .tab-ico{width:48px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:12px;transition:background .2s ease;}
@@ -163,6 +163,7 @@ label{font-size:12px;color:var(--text2);display:block;margin-bottom:3px;}
 .bg-teal{background:var(--teal-50);color:var(--teal-800);}
 .bg-coral{background:var(--coral-50);color:var(--coral-800);}
 .irow{padding:12px 0;border-bottom:1px solid var(--border);}
+.irow.vendido{opacity:.45;}
 .irow.vendido b{color:var(--text2);}
 .irow.vendido .iname{text-decoration:line-through;color:var(--text2);}
 .irow:last-child{border-bottom:none;}
@@ -184,12 +185,20 @@ label{font-size:12px;color:var(--text2);display:block;margin-bottom:3px;}
 .ifield input{padding-right:30px;}
 .iclear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:20px;height:20px;border:none;background:var(--gray-100);color:var(--text2);border-radius:50%;font-size:12px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;}
 .iclear:active{background:var(--gray-400);color:#fff;}
-.frow{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px;}
+.frow{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;}
+.frow::-webkit-scrollbar{display:none;}
+/* Vai até a borda da tela: se não couber, rola em vez de cortar no meio */
+.content>.frow{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px;}
+.content>.frow .chip{padding:0 10px;}
+/* Abas que têm que caber sempre: dividem a largura */
+.content>.frow.fit .chip{flex:1 1 auto;justify-content:center;padding:0 4px;}
+.filtros{display:flex;gap:6px;margin-bottom:10px;align-items:center;}
+.filtros select{flex:0 1 auto;min-width:0;text-overflow:ellipsis;}
 .chip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:18px;border:1px solid var(--border);background:var(--bg);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;font-family:inherit;color:var(--text);transition:all .12s;}
 .chip.active{background:var(--pink-400);color:#fff;border-color:var(--pink-400);}
 .empty{text-align:center;color:var(--text2);font-size:14px;padding:32px 0;}
 .mbg{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:200;display:flex;align-items:flex-end;justify-content:center;}
-.modal{background:var(--bg);border-radius:16px 16px 0 0;width:100%;max-width:430px;max-height:88vh;overflow-y:auto;overflow-x:hidden;padding:20px 16px 40px;}
+.modal{background:var(--bg);border-radius:16px 16px 0 0;width:100%;max-width:480px;max-height:88vh;overflow-y:auto;overflow-x:hidden;padding:20px 16px 40px;}
 .mhdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
 .mhdr h2{font-size:17px;font-weight:650;color:var(--text);}
 .xbtn{background:none;border:none;font-size:22px;cursor:pointer;color:var(--gray-400);padding:0 4px;line-height:1;}
@@ -209,7 +218,7 @@ label{font-size:12px;color:var(--text2);display:block;margin-bottom:3px;}
 /* fab */
 .fab{position:fixed;bottom:calc(var(--nav-h) + var(--safe-bottom) + 14px);right:18px;width:52px;height:52px;background:var(--fab);color:#fff;border:none;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 18px rgba(185,78,39,.35);z-index:90;transition:transform .15s,box-shadow .15s;line-height:1;}
 .fab:active{transform:scale(0.92);box-shadow:0 2px 8px rgba(185,78,39,.3);}
-@media(min-width:431px){.fab{right:calc(50% - 430px/2 + 18px);}}
+@media(min-width:481px){.fab{right:calc(50% - 480px/2 + 18px);}}
 /* setup */
 body.no-auth .tabs,body.no-auth .fab,body.no-auth .topbar{display:none!important;}
 body.no-auth .content{padding:0;}
@@ -219,7 +228,7 @@ body.no-auth .content{padding:0;}
 .rk-in{animation:rkIn .75s cubic-bezier(.2,.9,.3,1) backwards;}
 .rk-sw{animation:rkSwing 1.9s ease-out backwards;cursor:pointer;}
 .rk:nth-of-type(1) *{animation-delay:0s;}.rk:nth-of-type(2) *{animation-delay:.09s;}.rk:nth-of-type(3) *{animation-delay:.18s;}.rk:nth-of-type(4) *{animation-delay:.27s;}
-@keyframes rkIn{from{transform:translateX(430px);}}
+@keyframes rkIn{from{transform:translateX(480px);}}
 @keyframes rkSwing{0%{transform:rotate(16deg);}30%{transform:rotate(-11deg);}50%{transform:rotate(7deg);}68%{transform:rotate(-4deg);}84%{transform:rotate(2deg);}100%{transform:rotate(0);}}
 @media (prefers-reduced-motion:reduce){.rk-in,.rk-sw{animation:none;}}
 .login-box{flex:1;background:var(--bg);border-radius:28px 28px 0 0;padding:26px 24px calc(var(--safe-bottom) + 20px);}
@@ -238,7 +247,7 @@ body.no-auth .content{padding:0;}
 .form-err{color:var(--coral-800);background:var(--coral-50);border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:12px;}
 .form-err:empty{display:none;}
 /* toast */
-.toast-wrap{position:fixed;top:calc(var(--safe-top) + 64px);left:50%;transform:translateX(-50%);width:calc(100% - 32px);max-width:398px;z-index:500;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+.toast-wrap{position:fixed;top:calc(var(--safe-top) + 64px);left:50%;transform:translateX(-50%);width:calc(100% - 32px);max-width:448px;z-index:500;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
 .toast{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;font-size:13px;font-weight:500;box-shadow:0 4px 16px rgba(0,0,0,0.13);pointer-events:all;animation:toastIn .25s cubic-bezier(0.34,1.56,0.64,1);backdrop-filter:blur(8px);}
 .toast.out{animation:toastOut .2s ease-in forwards;}
 .toast-icon{display:flex;flex-shrink:0;}
@@ -325,7 +334,7 @@ document.addEventListener('touchend', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '52';
+const APP_VERSION = '53';
 const APP_VERSION_DATE = 'Dec 25, 2026';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
@@ -1056,6 +1065,9 @@ function render(){
   if(chave!==listaChave){ listaChave=chave; listaAte=LISTA_BLOCO; }
   LISTA=null; IDX=indexar();
   try{ desenhar(); }finally{ IDX=null; }
+  // Filtro escolhido sempre à vista, mesmo quando a fileira rola
+  const fr=document.querySelector('.content>.frow'), at=fr&&fr.querySelector('.chip.active');
+  if(at&&at.offsetLeft+at.offsetWidth>fr.clientWidth-16) fr.scrollLeft=at.offsetLeft+at.offsetWidth-fr.clientWidth+16;
   vigiarLista();
 }
 // ── LISTAS LONGAS ─────────────────────────────────────────
@@ -1613,12 +1625,12 @@ function renderInv(){
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
       <input id="invSearch" placeholder="Buscar por nome, localização, local..." value="${esc(invQ)}" oninput="invQ=this.value;render();const el=document.getElementById('invSearch');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}"/>${invQ?iclear('invSearch'):''}
     </div>
-    <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
-      <div class="frow" style="margin:0;flex:1;min-width:0;gap:6px">
+    <div class="filtros">
+      <div style="display:flex;gap:6px;flex:1 0 auto">
         <button class="chip active" onclick="cycleInvStatus()" title="Toque pra alternar">${invStatus==='Todos'?ico('box')+'Todos':invStatus==='Em Estoque'?ico('hanger')+'Em Estoque':invStatus==='Listados'?ico('tag')+'Listados':ico('check')+'Vendidos'}</button>
         <button class="chip active" onclick="cycleInvSexo()" title="Toque pra alternar">${invSexo==='Todos'?ico('people')+'Todos':ico('person')+invSexo}</button>
       </div>
-      <select onchange="invSort=this.value;render()" style="width:auto;margin:0;height:36px;padding:0 28px 0 13px;border-radius:18px;font-size:13px;font-weight:600;flex-shrink:0">
+      <select onchange="invSort=this.value;render()" style="width:auto;margin:0;height:36px;padding:0 28px 0 13px;border-radius:18px;font-size:13px;font-weight:600">
         <option value="recente" ${invSort==='recente'?'selected':''}>Mais recente</option>
         <option value="az" ${invSort==='az'?'selected':''}>A → Z</option>
         <option value="za" ${invSort==='za'?'selected':''}>Z → A</option>
@@ -2267,21 +2279,21 @@ function relBuildSold(){
 function renderRel(){
   const sold=relBuildSold();
   const tabs=[
-    {id:'performance', label:ico('chart')+' Performance'},
-    {id:'padroes',     label:ico('target')+' Padrões'},
-    {id:'tempo',       label:ico('trend')+' Tempo'},
-    {id:'returns',     label:ico('back')+' Returns'},
+    {id:'performance', label:'Performance'},
+    {id:'padroes',     label:'Padrões'},
+    {id:'tempo',       label:'Tempo'},
+    {id:'returns',     label:'Returns'},
   ];
   // Returns funciona mesmo sem vendas (mostra apenas itens retornáveis em estoque)
   if(sold.length===0 && relTab!=='returns'){
     return `
-      <div class="frow" style="margin-bottom:14px">
+      <div class="frow fit" style="margin-bottom:14px">
         ${tabs.map(t=>`<button class="chip ${relTab===t.id?'active':''}" onclick="relTab='${t.id}';render()">${t.label}</button>`).join('')}
       </div>
       <div class="empty">Sem vendas ainda. Quando você marcar itens como Vendido, os relatórios aparecem aqui.</div>`;
   }
   return `
-    <div class="frow" style="margin-bottom:14px">
+    <div class="frow fit" style="margin-bottom:14px">
       ${tabs.map(t=>`<button class="chip ${relTab===t.id?'active':''}" onclick="relTab='${t.id}';render()">${t.label}</button>`).join('')}
     </div>
     ${relTab==='performance'?renderRelPerformance(sold):relTab==='padroes'?renderRelPadroes(sold):relTab==='tempo'?renderRelTempo(sold):renderRelReturns()}
