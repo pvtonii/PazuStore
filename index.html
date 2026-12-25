@@ -338,7 +338,7 @@ document.addEventListener('touchend', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '57';
+const APP_VERSION = '58';
 const APP_VERSION_DATE = '2026-12-25';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
@@ -3075,16 +3075,16 @@ function renderLotes(){
       <div class="mgrid" style="margin:12px 0 10px">
         <div class="metric"><div class="mlbl">Custo por peça</div><div class="mval">${fm(loteCusto(l))}</div></div>
         <div class="metric"><div class="mlbl">Total pago</div><div class="mval">${fm(total)}</div></div>
-        <div class="metric"><div class="mlbl">Lançadas</div><div class="mval">${itens.length} <span style="font-size:13px;color:var(--text2)">de ${ef}</span></div></div>
-        <div class="metric"><div class="mlbl">Vendidas</div><div class="mval">${vendidos.length}</div></div>
+        <div class="metric"><div class="mlbl">Vendidas</div><div class="mval">${vendidos.length} <span style="font-size:13px;color:var(--text2)">de ${ef}</span></div></div>
+        <div class="metric"><div class="mlbl">Total vendido</div><div class="mval">${fm(receita)}</div></div>
       </div>
       <div style="font-size:12px;color:var(--text2);margin-bottom:4px;display:flex;justify-content:space-between">
         <span>Recuperado do valor pago: <b>${pctRec.toFixed(0)}%</b></span>
         <span class="${resultado>=0?'pos':'neg'}">${resultado>=0?'Lucro':'Falta'}: ${fm(Math.abs(resultado))}</span>
       </div>
-      <div style="height:6px;background:var(--bg2);border-radius:3px;overflow:hidden;margin-bottom:10px"><div style="height:100%;width:${pctRec}%;background:var(--coral-400)"></div></div>
+      <div style="height:8px;background:var(--bg2);border-radius:4px;overflow:hidden;margin-bottom:10px"><div style="height:100%;width:${pctRec}%;background:var(--teal-600)"></div></div>
       <div style="font-size:12px;color:var(--text2);margin-bottom:10px">
-        ${faltam>0?`Faltam ${faltam} pra lançar`:faltam<0?`<span class="neg">${-faltam} lançada${-faltam>1?'s':''} a mais que o lote</span>`:'Todas lançadas'}
+        ${faltam>0?`${itens.length} de ${ef} lançadas, ${faltam===1?'falta 1':'faltam '+faltam}`:faltam<0?`${itens.length} lançadas, <span class="neg">${-faltam} a mais que o lote</span>`:`Todas lançadas (${ef})`}
       </div>
       <button class="btn btn-primary btn-sm" style="width:100%" onclick="openInvModal(null,'${l.id}')">+ Lançar peça</button>
     </div>`;
