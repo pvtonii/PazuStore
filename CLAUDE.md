@@ -78,6 +78,10 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 - Funções `open*Modal()` recebem objeto ou nada (novo item)
 - Sync Supabase: `sbGet/sbUpsert/sbPatch/sbDelete` → PostgREST via `sbFetch`. `sbGet` pagina de 1.000 em 1.000: o `order` tem que terminar na chave da tabela
 
+- **Gravar é sempre pela fila** (`pushUpsert/pushPatch/pushDelete/pushConfig` → `push` → `FILA`, em `localStorage` `pazu_fila`): enfileira na hora e só sai quando o servidor confirma. Mudar `S`, enfileirar tudo e fechar o modal **antes** do primeiro `await`; avisar com `avisar(res, msg)`, que só diz "salvo" se foi confirmado
+- O sync sobe a fila antes de ler e refaz a leitura se algo foi gravado no meio
+- Peça nova entra por `insert` (não upsert): SKU já usado por outro aparelho passa pro próximo livre (`criarPeca`/`trocarSku`)
+
 ## Convenções de ID
 
 - SKU inventário: `GP-0001`, `GP-0002`...
@@ -93,4 +97,4 @@ Sem build, sem `npm install`, sem servidor necessário.
 
 ## Versão atual
 
-`APP_VERSION = '49'` (definido no JS, exibido em Configurações)
+`APP_VERSION = '50'` (definido no JS, exibido em Configurações)

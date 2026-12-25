@@ -301,8 +301,8 @@ document.addEventListener('touchend', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '49';
-const APP_VERSION_DATE = 'Dec 24, 2026';
+const APP_VERSION = '50';
+const APP_VERSION_DATE = 'Dec 25, 2026';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
 const SB_URL = 'https://rqiqtbqvmvfcdodcgrpp.supabase.co';
@@ -397,6 +397,7 @@ function refreshAuth(){
   return refreshing;
 }
 // Tira a sessão e os dados deste aparelho (tudo continua no Supabase) e mostra o login
+// O que ainda não subiu fica na fila e segue no próximo login; só "Sair" descarta
 function endSession(msg){
   AUTH=null;
   localStorage.removeItem(AUTH_LS); localStorage.removeItem(LS);
@@ -433,7 +434,8 @@ async function doLogin(ev){
   }
 }
 async function doLogout(){
-  if(!confirm('Sair da conta neste aparelho?')) return;
+  if(!confirm(FILA.length?'Há alterações que ainda não foram enviadas ao servidor. Se sair agora, elas serão perdidas.\n\nSair mesmo assim?':'Sair da conta neste aparelho?')) return;
+  FILA=[]; localStorage.removeItem(FILA_LS);
   const t=AUTH?.access_token;
   endSession();
   if(t) authApi('logout?scope=local',null,t).catch(()=>{});
@@ -512,13 +514,25 @@ async function sbGet(table, params=''){
   return all;
 }
 
+// Erro com .status e .code: a fila usa isso pra saber se vale tentar de novo
+async function sbErro(r){
+  const txt=await r.text().catch(()=>''); let code='';
+  try{ code=JSON.parse(txt).code||''; }catch(e){}
+  return Object.assign(new Error(txt||('HTTP '+r.status)),{status:r.status,code});
+}
+// Cria sem sobrescrever: se a chave já existe, o banco recusa (409 / 23505)
+async function sbInsert(table, data){
+  const r=await sbFetch(table, { method:'POST', headers:{ 'Prefer':'return=minimal' }, body: JSON.stringify(data) });
+  if(!r.ok) throw await sbErro(r);
+}
+
 async function sbUpsert(table, data){
   const r=await sbFetch(table, {
     method:'POST',
     headers:{ 'Prefer':'resolution=merge-duplicates,return=minimal' },
     body: JSON.stringify(data),
   });
-  if(!r.ok) throw new Error(await r.text());
+  if(!r.ok) throw await sbErro(r);
 }
 
 // Atualiza várias linhas de uma vez (ex: todas as peças de um lote) — um request só
@@ -528,18 +542,25 @@ async function sbPatch(table, col, val, data){
     headers:{ 'Prefer':'return=minimal' },
     body: JSON.stringify(data),
   });
-  if(!r.ok) throw new Error(await r.text());
+  if(!r.ok) throw await sbErro(r);
 }
 
 async function sbDelete(table, col, val){
   const r=await sbFetch(table+'?'+col+'=eq.'+encodeURIComponent(val), {
     method:'DELETE',
   });
-  if(!r.ok) throw new Error(await r.text());
+  if(!r.ok) throw await sbErro(r);
 }
 
 async function syncFromSupabase(silent){
   if(!AUTH) return;
+  // Primeiro sobe o que ficou guardado: ler antes disso apagaria do aparelho o que o servidor ainda não tem
+  if(await enviarFila()==='pendente'){
+    if(!silent&&AUTH) toast('Sem conexão. O que você salvou continua guardado neste aparelho','warn',5000);
+    return;
+  }
+  if(!AUTH) return;
+  const escritasAntes=escritas;
   setSyncUI('syncing','lendo');
   console.log('[sync] Iniciando sincronização...');
   try{
@@ -556,6 +577,8 @@ async function syncFromSupabase(silent){
     if(!AUTH) return;   // saiu da conta enquanto lia
     // Sem linha em members o banco devolve tudo vazio, sem erro
     if(!membro.length){ endSession('Esta conta não tem mais acesso ao PazuStore'); return; }
+    // Salvou algo enquanto lia: esta leitura já está velha, lê de novo
+    if(escritas!==escritasAntes) return syncFromSupabase(silent);
     console.log('[sync] Recebidos:', {
       inv: invRaw?.length, lst: lstRaw?.length, gastos: gastosRaw?.length,
       insumos: insumosRaw?.length, cfg: cfgRaw?.length
@@ -643,50 +666,101 @@ async function forceRefresh(){
   }
 }
 
-// Falha de push é sempre visível — silenciar isso deixa o usuário achando que salvou quando não salvou
-function syncErr(e){ if(!AUTH) return; setSyncUI('error','erro'); toast('Falha ao salvar no Supabase — confira sua conexão e tente de novo','error',5000); console.error(e); }
-async function pushUpsert(table, data){
-  if(!AUTH) return;
-  setSyncUI('syncing','salvando');
-  try{ await sbUpsert(table, data); setSyncUI('ok','salvo'); }
-  catch(e){ syncErr(e); }
+// ── FILA DE ENVIO ─────────────────────────────────────────
+// Toda gravação entra nesta fila, guardada no aparelho, e só sai quando o servidor confirma.
+// Sem internet ela espera: o app tenta de novo ao abrir, ao voltar pra tela, ao reconectar e a cada 30s.
+// push* enfileira na hora (síncrono) e devolve 'ok', 'pendente' ou 'recusado'.
+const FILA_LS='pazu_fila';
+let FILA=[];
+try{ const q=JSON.parse(localStorage.getItem(FILA_LS)); if(Array.isArray(q)) FILA=q; }catch(e){}
+let escritas=0;      // conta gravações: o sync descarta uma leitura feita no meio de uma
+let enviando=null;
+function saveFila(){ try{ localStorage.setItem(FILA_LS,JSON.stringify(FILA)); }catch(e){} }
+function push(op){
+  if(!AUTH) return Promise.resolve('pendente');
+  escritas++;
+  FILA.push(JSON.parse(JSON.stringify(op)));   // cópia: o objeto da tela pode mudar depois
+  saveFila();
+  return enviarFila();
 }
-async function pushUpsertGasto(g){ await pushUpsert('gastos',g); }
-async function pushDeleteGasto(id){
-  if(!AUTH) return;
-  setSyncUI('syncing','salvando');
-  try{ await sbDelete('gastos','id',id); setSyncUI('ok','salvo'); }
-  catch(e){ syncErr(e); }
+function enviarFila(){
+  if(enviando) return enviando;
+  if(!FILA.length) return Promise.resolve('ok');
+  if(!AUTH) return Promise.resolve('pendente');
+  enviando=(async()=>{
+    let res='ok';
+    try{
+      setSyncUI('syncing','salvando');
+      while(FILA.length){
+        const op=FILA[0];
+        try{ await enviarOp(op); }
+        catch(e){
+          console.error('[fila]',op.t,op.table,e);
+          // Só desiste se o servidor recusou a gravação. Sem internet, servidor fora ou sessão vencida: fica na fila
+          const recusou=AUTH && e.status>=400 && e.status<500 && ![401,408,429].includes(e.status);
+          if(!recusou){ if(AUTH) setSyncUI('error',FILA.length+(FILA.length===1?' pendente':' pendentes')); return 'pendente'; }
+          res='recusado';
+          toast('O servidor recusou uma alteração. Toque em atualizar e confira','error',6000);
+        }
+        if(FILA[0]===op) FILA.shift();
+        saveFila();
+      }
+      if(res==='ok') setSyncUI('ok','salvo'); else setSyncUI('error','erro');
+      return res;
+    }finally{ enviando=null; }
+  })();
+  return enviando;
 }
-async function pushUpsertInsumo(i){ await pushUpsert('insumos',i); }
-async function pushDeleteInsumo(id){
-  if(!AUTH) return;
-  setSyncUI('syncing','salvando');
-  try{ await sbDelete('insumos','id',id); setSyncUI('ok','salvo'); }
-  catch(e){ syncErr(e); }
+async function enviarOp(op){
+  if(op.t==='insert') return criarPeca(op);
+  if(op.t==='upsert') return sbUpsert(op.table,op.data);
+  if(op.t==='patch')  return sbPatch(op.table,op.col,op.val,op.data);
+  return sbDelete(op.table,op.col,op.val);
 }
-async function pushPatch(table, col, val, data){
-  if(!AUTH) return;
-  setSyncUI('syncing','salvando');
-  try{ await sbPatch(table,col,val,data); setSyncUI('ok','salvo'); }
-  catch(e){ syncErr(e); }
+// Peça nova: se outro aparelho já usou o SKU, passa pro próximo livre em vez de gravar por cima
+async function criarPeca(op){
+  for(let n=0;;n++){
+    try{ return await sbInsert('inventario',op.data); }
+    catch(e){
+      if(e.code!=='23505'||n>=50) throw e;
+      const sku=op.data.sku;
+      const [dona]=await sbGet('inventario','select=created_at&sku=eq.'+encodeURIComponent(sku));
+      // created_at sai deste aparelho: igual = é a nossa, e só a resposta do envio anterior se perdeu
+      if(dona && new Date(dona.created_at).getTime()===new Date(op.data.created_at).getTime()) return;
+      const r=await sbFetch('inventario?select=sku&sku=like.GP-*&order=sku.desc&limit=1');
+      if(!r.ok) throw await sbErro(r);
+      const num=x=>parseInt((String(x||'').match(/^GP-(\d+)$/)||[])[1])||0;
+      const maior=Math.max(num(sku), num(genSKU())-1, ...(await r.json()).map(x=>num(x.sku)));
+      trocarSku(sku,'GP-'+String(maior+1).padStart(4,'0'));
+    }
+  }
 }
-async function pushDelete(table, id){
-  if(!AUTH) return;
-  setSyncUI('syncing','salvando');
-  const col = table==='inventario'?'sku':'id';
-  try{ await sbDelete(table,col,id); setSyncUI('ok','salvo'); }
-  catch(e){ syncErr(e); }
+// Renomeia a peça que ainda não subiu: na tela, nos anúncios dela, na fila e num formulário aberto
+function trocarSku(de, para){
+  [...S.inventario,...S.listagem].forEach(x=>{ if(x.sku===de) x.sku=para; });
+  FILA.forEach(o=>{
+    if(o.data&&o.data.sku===de) o.data.sku=para;
+    if(o.col==='sku'&&o.val===de) o.val=para;
+  });
+  ['f_sku','l_sku_val'].forEach(id=>{ const el=document.getElementById(id); if(el&&el.value===de) el.value=para; });
+  saveL(); saveFila();
+  const ativo=document.activeElement;
+  if(!document.getElementById('mc').innerHTML.trim() && !(ativo&&['INPUT','SELECT'].includes(ativo.tagName))) render();
+  toast(`O código ${de} já estava em uso. Esta peça ficou com ${para}`,'info',7000);
 }
-async function pushConfig(){
-  if(!AUTH) return;
-  setSyncUI('syncing','salvando');
-  try{
-    const rows=Object.entries(S.config).map(([chave,valores])=>({chave,valores:JSON.stringify(valores)}));
-    await sbUpsert('config',rows);
-    setSyncUI('ok','salvo');
-  }catch(e){ syncErr(e); }
+// Aviso depois de salvar: só diz que deu certo quando o servidor confirmou
+function avisar(res, msg, type='success'){
+  if(res==='ok') toast(msg,type);
+  else if(res==='pendente'&&AUTH) toast(`${msg}. Sem conexão: guardado neste aparelho, sobe sozinho quando a internet voltar`,'warn',6000);
 }
+window.addEventListener('online',()=>enviarFila());
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) enviarFila(); });
+setInterval(()=>{ if(FILA.length&&!document.hidden) enviarFila(); },30000);
+
+function pushUpsert(table, data){ return push({t:'upsert',table,data}); }
+function pushPatch(table, col, val, data){ return push({t:'patch',table,col,val,data}); }
+function pushDelete(table, id){ return push({t:'delete',table,col:table==='inventario'?'sku':'id',val:id}); }
+function pushConfig(){ return pushUpsert('config',Object.entries(S.config).map(([chave,valores])=>({chave,valores:JSON.stringify(valores)}))); }
 
 // ── HELPERS ────────────────────────────────────────────────
 // Escapa texto digitado pelo usuário antes de colocar em atributo/HTML (aspas, apóstrofo, <, &...)
@@ -1532,8 +1606,9 @@ async function saveTrackingCode(listingId){
   const val=document.getElementById('trk_inp').value.trim();
   l.trackingCode=val;
   saveL(); cm(); render();
-  await pushUpsert('listagem',l);
-  if(val){
+  const res=await pushUpsert('listagem',l);
+  if(res!=='ok') avisar(res,val?'Rastreio salvo':'Rastreio removido');
+  else if(val){
     const carrier=detectCarrier(val);
     toast(`Rastreio salvo${carrier?` (${carrier.name})`:''}`,'success');
   }else{
@@ -1545,8 +1620,7 @@ async function marcarEnviado(listingId){
   if(!l){ toast('Anúncio não encontrado','error'); return; }
   l.enviado=true;
   saveL(); render();
-  await pushUpsert('listagem',l);
-  toast('Marcado como enviado','success');
+  avisar(await pushUpsert('listagem',l),'Marcado como enviado');
 }
 
 // ── LISTAGEM ──────────────────────────────────────────────
@@ -1838,10 +1912,11 @@ async function saveInsumo(editId){
   }
 
   saveL(); cm(); render();
-  await pushUpsertInsumo(insumo);
-  if(gastoCriado) await pushUpsertGasto(gastoCriado);
+  let res=pushUpsert('insumos',insumo);
+  if(gastoCriado) res=pushUpsert('gastos',gastoCriado);
+  res=await res;
   const completandoLegado = eraLegado && insumo.valorPago!=null && insumo.valorPago>0;
-  toast(editId?(completandoLegado?`"${nome}" atualizado · gasto registrado`:`"${nome}" atualizado`):`"${nome}" cadastrado`,'success');
+  avisar(res,editId?(completandoLegado?`"${nome}" atualizado · gasto registrado`:`"${nome}" atualizado`):`"${nome}" cadastrado`);
 }
 
 async function delInsumo(id){
@@ -1861,12 +1936,10 @@ async function delInsumo(id){
   S.insumos=S.insumos.filter(i=>i.id!==id);
   saveL(); render();
   // Sync no Supabase
-  for(const gid of idsParaApagar){
-    try{ await pushDeleteGasto(gid); }catch(e){ console.warn('Falha ao apagar gasto',gid,e); }
-  }
-  await pushDeleteInsumo(id);
+  idsParaApagar.forEach(gid=>pushDelete('gastos',gid));
+  const res=await pushDelete('insumos',id);
   const sufixo = gastosVinculados.length>0 ? ` · ${gastosVinculados.length} ${gastosVinculados.length===1?'gasto removido':'gastos removidos'}` : '';
-  toast(`"${nome}" removido${sufixo}`,'warn');
+  avisar(res,`"${nome}" removido${sufixo}`,'warn');
 }
 
 function openCompraInsumoModal(item){
@@ -1942,9 +2015,8 @@ async function saveCompraInsumo(insumoId){
   };
   S.gastos.push(gasto);
   saveL(); cm(); render();
-  await pushUpsertInsumo(insumo);
-  await pushUpsertGasto(gasto);
-  toast(`Compra registrada: ${qtd} ${insumo.nome}`,'success');
+  pushUpsert('insumos',insumo);
+  avisar(await pushUpsert('gastos',gasto),`Compra registrada: ${qtd} ${insumo.nome}`);
 }
 
 function openGastoModal(item){
@@ -1985,8 +2057,7 @@ async function saveGasto(editId){
     S.gastos.push(gasto);
   }
   saveL(); cm(); render();
-  await pushUpsertGasto(gasto);
-  toast(editId?`"${item}" atualizado`:`Custo "${item}" registrado`,'success');
+  avisar(await pushUpsert('gastos',gasto),editId?`"${item}" atualizado`:`Custo "${item}" registrado`);
 }
 
 async function delGasto(id){
@@ -1994,8 +2065,7 @@ async function delGasto(id){
   const nome=(S.gastos.find(g=>g.id===id)||{}).item||'Gasto';
   S.gastos=S.gastos.filter(g=>g.id!==id);
   saveL(); render();
-  await pushDeleteGasto(id);
-  toast(`"${nome}" removido`,'warn');
+  avisar(await pushDelete('gastos',id),`"${nome}" removido`,'warn');
 }
 
 // ── CALENDÁRIO ────────────────────────────────────────────
@@ -2786,8 +2856,8 @@ function renderCfg(){
       Versão ${APP_VERSION} · ${APP_VERSION_DATE}
     </div>`;
 }
-async function addTag(k){ const el=document.getElementById('nt_'+k); if(!el||!el.value.trim()) return; const val=el.value.trim(); S.config[k].push(val); saveL(); render(); await pushConfig(); toast(`"${val}" adicionado`,'success'); }
-async function rmTag(k,i){ const val=S.config[k][i]; S.config[k].splice(i,1); saveL(); render(); await pushConfig(); toast(`"${val}" removido`,'warn'); }
+async function addTag(k){ const el=document.getElementById('nt_'+k); if(!el||!el.value.trim()) return; const val=el.value.trim(); S.config[k].push(val); saveL(); render(); avisar(await pushConfig(),`"${val}" adicionado`); }
+async function rmTag(k,i){ const val=S.config[k][i]; S.config[k].splice(i,1); saveL(); render(); avisar(await pushConfig(),`"${val}" removido`,'warn'); }
 // ── AUTOCOMPLETE ──────────────────────────────────────────
 let acSelected=-1;
 function buildAC(inputId, dropId, hiddenId){
@@ -2845,13 +2915,13 @@ function loteSugerido(){
 }
 // Regrava o valorPago de todas as peças do lote (local + Supabase num request só).
 // Só acontece quando o lote é editado (ex: corrigiu o total ou a qtd digitados errado).
-async function recalcLote(id){
+function recalcLote(id){
   const l=S.lotes.find(x=>x.id===id); if(!l) return;
   const v=loteCustoStr(l);
   const itens=loteItens(id);
   itens.forEach(i=>{ i.valorPago=v; });
   saveL();
-  if(itens.length) await pushPatch('inventario','loteId',id,{valorPago:v});
+  if(itens.length) return pushPatch('inventario','loteId',id,{valorPago:v});
 }
 
 function renderLotes(){
@@ -2953,9 +3023,9 @@ async function saveLote(id){
   S.lotes=S.lotes.filter(l=>l.id!==lote.id); S.lotes.push(lote);
   if(!id) ultimoLote=lote.id;
   saveL(); cm(); render();
-  await pushUpsert('lotes',lote);
-  if(id) await recalcLote(id);
-  toast(id?`Lote atualizado · ${fm(loteCusto(lote))} por peça`:`Lote criado · ${fm(loteCusto(lote))} por peça`,'success');
+  let res=pushUpsert('lotes',lote);
+  if(id) res=recalcLote(id)||res;
+  avisar(await res,id?`Lote atualizado · ${fm(loteCusto(lote))} por peça`:`Lote criado · ${fm(loteCusto(lote))} por peça`);
 }
 async function delLote(id){
   const l=S.lotes.find(x=>x.id===id); if(!l) return;
@@ -2964,9 +3034,8 @@ async function delLote(id){
   loteItens(id).forEach(i=>{ i.loteId=null; });
   S.lotes=S.lotes.filter(x=>x.id!==id);
   saveL(); render();
-  if(n) await pushPatch('inventario','loteId',id,{loteId:null});
-  await pushDelete('lotes',id);
-  toast('Lote removido','warn');
+  if(n) pushPatch('inventario','loteId',id,{loteId:null});
+  avisar(await pushDelete('lotes',id),'Lote removido','warn');
 }
 // Ao escolher um lote no cadastro da peça: trava o valor e puxa data/local do lote
 function onInvLote(){
@@ -2990,8 +3059,8 @@ async function delInv(sku){
   const nome=(S.inventario.find(i=>i.sku===sku)||{}).nome||sku;
   S.inventario=S.inventario.filter(i=>i.sku!==sku);
   S.listagem=S.listagem.filter(l=>l.sku!==sku);
-  saveL(); render(); await pushDelete('inventario',sku);
-  toast(`"${nome}" removido`,'warn');
+  saveL(); render();
+  avisar(await pushDelete('inventario',sku),`"${nome}" removido`,'warn');
 }
 function openInvModal(item, loteIdIni){
   const e=item||null, c=S.config;
@@ -3043,6 +3112,8 @@ function openInvModalObj(i){ openInvModal(i); }
 async function saveInv(editSku){
   const nome=document.getElementById('f_nome').value.trim();
   if(!nome){ toast('Nome do item é obrigatório','error'); return; }
+  // O SKU que vale é o do campo: pode ter mudado com o formulário aberto (trocarSku)
+  if(editSku) editSku=document.getElementById('f_sku').value.trim();
   const item={
     nome, sku:document.getElementById('f_sku').value.trim(),
     categoria:document.getElementById('f_cat').value,
@@ -3063,26 +3134,12 @@ async function saveInv(editSku){
     const l=S.lotes.find(x=>x.id===loteId);
     if(l){ item.valorPago=loteCustoStr(l); ultimoLote=loteId; }
   }
-  if(editSku && editSku !== item.sku){
-    const updatedListings=[];
-    S.listagem.forEach(l=>{
-      if(l.sku===editSku){
-        l.sku=item.sku;
-        updatedListings.push({...l});
-      }
-    });
-    await pushDelete('inventario', editSku);
-    for(const l of updatedListings){ await pushUpsert('listagem', l); }
-  }
-  if(editSku){
-    S.inventario=S.inventario.filter(i=>i.sku!==editSku);
-  }
   S.inventario=S.inventario.filter(i=>i.sku!==item.sku);
   S.inventario.push(item);
-  saveL();
-  await pushUpsert('inventario',item);
-  cm(); render();
-  toast(editSku?`"${item.nome}" atualizado`:`"${item.nome}" adicionado ao inventário`,'success');
+  if(!editSku) item.created_at=new Date().toISOString();   // identifica esta peça se o SKU colidir (criarPeca)
+  saveL(); cm(); render();
+  avisar(await (editSku?pushUpsert('inventario',item):push({t:'insert',table:'inventario',data:item})),
+    editSku?`"${item.nome}" atualizado`:`"${item.nome}" adicionado ao inventário`);
 }
 
 // ── CRUD LST ──────────────────────────────────────────────
@@ -3094,12 +3151,12 @@ async function delLst(id){
     const embs=lstEmbalagens(l);
     for(const e of embs){
       const ins=S.insumos.find(i=>i.id===e.insumoId);
-      if(ins){ ins.qtdEstoque=(parseFloat(ins.qtdEstoque)||0)+(parseFloat(e.qtd)||0); await pushUpsertInsumo(ins); }
+      if(ins){ ins.qtdEstoque=(parseFloat(ins.qtdEstoque)||0)+(parseFloat(e.qtd)||0); pushUpsert('insumos',ins); }
     }
   }
   S.listagem=S.listagem.filter(l=>l.id!==id);
-  saveL(); render(); await pushDelete('listagem',id);
-  toast('Anúncio removido','warn');
+  saveL(); render();
+  avisar(await pushDelete('listagem',id),'Anúncio removido','warn');
 }
 function openLstModal(item){
   const e=item||null, c=S.config;
@@ -3256,7 +3313,7 @@ async function saveLst(editId){
   const afetados=new Set([...oldEmbs.map(e=>e.insumoId), ...newEmbs.map(e=>e.insumoId)]);
   for(const insId of afetados){
     const ins=S.insumos.find(i=>i.id===insId);
-    if(ins) await pushUpsertInsumo(ins);
+    if(ins) pushUpsert('insumos',ins);
   }
   // Calcular custo total
   const custoTotalEmb = newEmbs.reduce((s,e)=>s + (e.qtd*e.custoUnit), 0);
@@ -3273,6 +3330,8 @@ async function saveLst(editId){
     embalagens: status==='Vendido' ? newEmbs : [],
     custoEmbalagem: status==='Vendido' ? custoTotalEmb : 0,
     trackingCode: status==='Vendido' ? (document.getElementById('l_track')?.value.trim()||'') : '',
+    // Venda nova sempre começa como não enviada; editar uma venda mantém o que já estava marcado
+    enviado: status==='Vendido' && !!(oldListing && oldListing.status==='Vendido' && oldListing.enviado),
     // limpar campos legados
     embalagemId: '',
   };
@@ -3290,18 +3349,18 @@ async function saveLst(editId){
   const inv=S.inventario.find(i=>i.sku===sku);
   if(inv) inv.statusItem='Listado';
   saveL();
-  // Confirma no Supabase antes de fechar o modal, pra não perder o anúncio se o usuário seguir em frente antes do envio terminar
-  await pushUpsert('listagem',listing);
-  if(inv) await pushUpsert('inventario',inv);
-  for(const id of toDelete){ await pushDelete('listagem',id); }
-  cm(); render();
-  const nomeLst=inv?inv.nome:sku;
-  if(status==='Vendido') toast(`"${nomeLst}" marcado como vendido! 🎉`,'success');
-  else if(editId) toast(`Anúncio de "${nomeLst}" atualizado`,'success');
-  else toast(`"${nomeLst}" adicionado à listagem`,'success');
-  if(baixos.length) setTimeout(()=>toast(`⚠️ Estoque baixo: ${baixos.join(' · ')}`,'warn',5000),400);
-  // Limpar variável temporária
+  // Fecha na hora: a fila já guardou tudo, e sem o formulário aberto um segundo toque não cria outro anúncio
+  let res=pushUpsert('listagem',listing);
+  if(inv) res=pushUpsert('inventario',inv);
+  for(const id of toDelete){ res=pushDelete('listagem',id); }
   window.__lstEmbs=[];
+  cm(); render();
+  res=await res;
+  const nomeLst=inv?inv.nome:sku;
+  if(status==='Vendido') avisar(res,`"${nomeLst}" marcado como vendido! 🎉`);
+  else if(editId) avisar(res,`Anúncio de "${nomeLst}" atualizado`);
+  else avisar(res,`"${nomeLst}" adicionado à listagem`);
+  if(baixos.length) setTimeout(()=>toast(`⚠️ Estoque baixo: ${baixos.join(' · ')}`,'warn',5000),400);
 }
 // ── ITEM DETAIL MODAL ─────────────────────────────────────
 function openItemDetail(sku){
