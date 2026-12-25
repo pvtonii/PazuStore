@@ -334,8 +334,8 @@ document.addEventListener('touchend', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '53';
-const APP_VERSION_DATE = 'Dec 25, 2026';
+const APP_VERSION = '54';
+const APP_VERSION_DATE = '2026-12-25';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
 const SB_URL = 'https://rqiqtbqvmvfcdodcgrpp.supabase.co';
@@ -937,6 +937,12 @@ function cleanDate(v){
   const m=s.match(/^(\d{4}-\d{2}-\d{2})/);
   return m?m[1]:'';
 }
+// Data na tela: 25-dez-26. Só exibição: no estado e no banco continua AAAA-MM-DD
+const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+function fd(iso){
+  const m=String(iso||'').match(/^\d\d(\d\d)-(\d\d)-(\d\d)/);
+  return m&&MESES[m[2]-1]?`${m[3]}-${MESES[m[2]-1]}-${m[1]}`:(iso||'—');
+}
 function fm(v){ const n=parseFloat(v)||0, t=Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+\.)/g,','); return (n<0&&t!=='0.00'?'-$':'$')+t; }
 // Versão compacta pra caber em espaços estreitos (ex: barra de gráfico): $2024.80 -> $2k
 function fmCompact(v){
@@ -1334,10 +1340,8 @@ function renderWeekly(lst,inv){
   const hasMore=sortedAll.length>4;
 
   function fmtWk(mon){
-    const d=new Date(mon+'T12:00:00');
-    const sun=new Date(d); sun.setDate(d.getDate()+6);
-    const fmt=dt=>dt.toLocaleDateString('pt-BR',{month:'short',day:'numeric'});
-    return fmt(d)+' – '+fmt(sun);
+    const sun=new Date(mon+'T12:00:00'); sun.setDate(sun.getDate()+6);
+    return fd(mon)+' – '+fd(sun.toISOString());
   }
 
   // Group ALL sold listings by month (YYYY-MM), last 6 months
@@ -1452,10 +1456,8 @@ function openMonthDetail(monthKey){
   const sortedWks=Object.entries(wks).sort((a,b)=>b[0].localeCompare(a[0]));
 
   function fmtWk(mon){
-    const d=new Date(mon+'T12:00:00');
-    const sun=new Date(d); sun.setDate(d.getDate()+6);
-    const fmt=dt=>dt.toLocaleDateString('pt-BR',{month:'short',day:'numeric'});
-    return fmt(d)+' – '+fmt(sun);
+    const sun=new Date(mon+'T12:00:00'); sun.setDate(sun.getDate()+6);
+    return fd(mon)+' – '+fd(sun.toISOString());
   }
   const monthName=new Date(y,m-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase());
 
@@ -1540,8 +1542,7 @@ function openWeekDetail(weekStart){
   const totEmb=items.reduce((s,i)=>s+i.custoEmb,0);
   const totLucro=items.reduce((s,i)=>s+i.lucro,0);
 
-  const fmt=dt=>new Date(dt+'T12:00:00').toLocaleDateString('pt-BR',{month:'short',day:'numeric'});
-  const titulo=fmt(weekStart)+' – '+fmt(sunStr);
+  const titulo=fd(weekStart)+' – '+fd(sunStr);
 
   document.getElementById('mc').innerHTML=`
     <div class="mbg" onclick="if(event.target===this)cm()">
@@ -1672,8 +1673,8 @@ function renderInv(){
           </div>
           <div class="isub" style="margin-top:4px">
             <span>${i.localCompra||'—'}</span>
-            <span>Compra: ${i.dataCompra||'—'}</span>
-            ${(()=>{const l=vendaDe(i.sku);return l&&l.dataVenda?`<span>Venda: <b>${l.dataVenda}</b></span>`:''})()}
+            <span>Compra: ${fd(i.dataCompra)}</span>
+            ${(()=>{const l=vendaDe(i.sku);return l&&l.dataVenda?`<span>Venda: <b>${fd(l.dataVenda)}</b></span>`:''})()}
           </div>
         </div>`;})}`;
 }
@@ -1787,7 +1788,7 @@ function renderLst(){
               </div>
             </div>
           </div>
-          <div class="isub" style="margin-top:4px"><span>Listado: ${l.dataListagem||'—'}</span>${l.dataVenda?`<span>Vendido: ${l.dataVenda}</span>`:''} ${l.formaPgto?`<span>${l.formaPgto}</span>`:''}</div>
+          <div class="isub" style="margin-top:4px"><span>Listado: ${fd(l.dataListagem)}</span>${l.dataVenda?`<span>Vendido: ${fd(l.dataVenda)}</span>`:''} ${l.formaPgto?`<span>${l.formaPgto}</span>`:''}</div>
         </div>`;})}`;
 }
 
@@ -1845,7 +1846,7 @@ function renderGastosFixos(){
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
             <div style="flex:1;min-width:0">
               <div class="iname">${g.item}</div>
-              <div class="isub"><span>${g.data||'—'}</span></div>
+              <div class="isub"><span>${fd(g.data)}</span></div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
               <div style="font-size:15px;font-weight:500;color:var(--coral-400)">${fm(g.valor)}</div>
@@ -2217,7 +2218,7 @@ function renderCal(){
     if(x){
       const iso=calMes+'-'+String(d).padStart(2,'0');
       window.__relCache['cal_'+d]={
-        title: new Date(iso+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'}),
+        title: fd(iso),
         subtitle: `${fm(x.valor)} · lucro ${fm(x.lucro)}`,
         items: [...x.items].sort((a,b)=>b.vendido-a.vendido),
         renderItem: relRowItem,
@@ -2784,11 +2785,10 @@ function renderRelTempo(sold){
     : [...porSemana].sort((a,b)=>b.receita-a.receita)[0];
 
   // 6. Melhores dias específicos de venda (datas exatas com maior receita)
-  const fmtDataBr=iso=>new Date(iso+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'});
   const porDia={};
   sold.forEach(s=>{
     if(!s.dataVenda) return;
-    if(!porDia[s.dataVenda]) porDia[s.dataVenda]={label:fmtDataBr(s.dataVenda), count:0, receita:0, lucro:0, items:[]};
+    if(!porDia[s.dataVenda]) porDia[s.dataVenda]={label:fd(s.dataVenda), count:0, receita:0, lucro:0, items:[]};
     porDia[s.dataVenda].count++; porDia[s.dataVenda].receita+=s.vendido; porDia[s.dataVenda].lucro+=s.lucro; porDia[s.dataVenda].items.push(s);
   });
   const topDias=Object.values(porDia).sort((a,b)=>b.receita-a.receita).slice(0,10);
@@ -2969,7 +2969,7 @@ function renderCfg(){
       </div>
     </div>
     <div style="text-align:center;padding:16px 0 8px;color:var(--text2);font-size:11px">
-      Versão ${APP_VERSION} · ${APP_VERSION_DATE}
+      Versão ${APP_VERSION} · ${fd(APP_VERSION_DATE)}
     </div>`;
 }
 async function addTag(k){ const el=document.getElementById('nt_'+k); if(!el||!el.value.trim()) return; const val=el.value.trim(); S.config[k].push(val); saveL(); render(); avisar(await pushConfig(),`"${val}" adicionado`); }
@@ -3020,7 +3020,7 @@ function loteEfetivas(l){ return Math.max(0,parseInt(l.qtdPecas)||0); }
 function loteCusto(l){ const n=loteEfetivas(l); return n>0?(parseFloat(l.valorTotal)||0)/n:0; }
 function loteCustoStr(l){ return (Math.round(loteCusto(l)*100)/100).toFixed(2); }
 function loteItens(id){ return S.inventario.filter(i=>i.loteId===id); }
-function loteNome(l){ return l.nome || `${l.localCompra||'Lote'} ${l.dataCompra?l.dataCompra.slice(8,10)+'/'+l.dataCompra.slice(5,7):''}`.trim(); }
+function loteNome(l){ return l.nome || `${l.localCompra||'Lote'} ${l.dataCompra?fd(l.dataCompra):''}`.trim(); }
 function lotesOrdenados(){ return [...S.lotes].sort((a,b)=>(b.dataCompra||'').localeCompare(a.dataCompra||'')||String(b.id).localeCompare(String(a.id))); }
 // Lote sugerido pra peça nova: o último usado, ou o mais recente que ainda tem peças pra lançar
 function loteSugerido(){
@@ -3065,7 +3065,7 @@ function renderLotes(){
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
         <div style="min-width:0">
           <div style="font-weight:600;font-size:15px">${ico('box')} ${esc(loteNome(l))}</div>
-          <div class="isub" style="margin-top:2px"><span>${esc(l.localCompra||'—')}</span><span>${l.dataCompra||'—'}</span></div>
+          <div class="isub" style="margin-top:2px"><span>${esc(l.localCompra||'—')}</span><span>${fd(l.dataCompra)}</span></div>
         </div>
         <div class="acts">
           <button class="btn ibtn" onclick="openLoteModal('${l.id}')" aria-label="Editar">${ico('pencil',19)}</button>
@@ -3568,14 +3568,14 @@ function openItemDetail(sku){
           ${row('Local', inv.localCompra||'—')}
           ${row('Localização', inv.localizacao||'—')}
           ${row('Retornável', inv.retornavel?'Sim':'Não', inv.retornavel?'var(--coral-400)':'var(--text2)')}
-          ${row('Data da compra', inv.dataCompra||'—')}
+          ${row('Data da compra', fd(inv.dataCompra))}
           ${row('Valor pago', fm(pago), 'var(--coral-400)')}
         </div>
 
         ${lst?`
         <p class="stitle">Venda</p>
         <div class="card" style="padding:6px 14px;margin-bottom:12px">
-          ${row('Data da venda', lst.dataVenda||'—')}
+          ${row('Data da venda', fd(lst.dataVenda))}
           ${row('Plataforma', lst.plataforma||'—')}
           ${row('Forma de pgto', lst.formaPgto||'—')}
           ${row('Valor vendido', fm(vendido), 'var(--teal-600)')}
