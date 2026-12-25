@@ -87,6 +87,8 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 - `<select>` de lista configurável usa `opcoes()`; "hoje" é `hojeISO()`, nunca `toISOString()`
 - Embalagem de uma venda guarda `custoUnit` (preço do dia) e `baixado` (o que saiu do estoque): não recalcular na edição
 
+- Ícone é sempre `ico('nome', tamanho)` (traço, cor do texto), nunca emoji. Status de peça/anúncio é `etq()` (etiqueta). Cores só pelas variáveis do `:root` (os nomes `--pink-*` são históricos: hoje são o verde da marca)
+
 ## Convenções de ID
 
 - SKU inventário: `GP-0001`, `GP-0002`...
@@ -102,4 +104,4 @@ Sem build, sem `npm install`, sem servidor necessário.
 
 ## Versão atual
 
-`APP_VERSION = '51'` (definido no JS, exibido em Configurações)
+`APP_VERSION = '52'` (definido no JS, exibido em Configurações)

@@ -18,18 +18,17 @@
 <link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=47">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=47">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=47">
-<meta name="theme-color" content="#edf2ec">
+<meta name="theme-color" content="#344C3D">
 <title>PazuStore</title>
 <style>
 :root {
-  --pink-50:#edf2ec;--pink-100:#BFCFBB;--pink-400:#8EA58C;--pink-600:#738A6E;--pink-800:#344C3D;
-  --teal-50:#e1f5ee;--teal-100:#9fe1cb;--teal-400:#1d9e75;--teal-600:#0f6e56;--teal-800:#085041;
-  --amber-50:#faeeda;--amber-100:#fac775;--amber-400:#ba7517;--amber-800:#633806;
-  --gray-50:#f1efe8;--gray-100:#d3d1c7;--gray-400:#888780;--gray-600:#5f5e5a;--gray-800:#444441;
-  --coral-50:#faece7;--coral-100:#f5c4b3;--coral-400:#d85a30;--coral-800:#711b13;
-  --purple-50:#eeedfe;--purple-800:#3c3489;
-  --green-50:#eaf3de;--green-800:#27500a;
-  --bg:#fff;--bg2:#f8f7f5;--text:#1a1a1a;--text2:#666;--border:rgba(0,0,0,0.12);
+  --pink-50:#DCE7D8;--pink-100:#C6D5C0;--pink-400:#344C3D;--pink-600:#344C3D;--pink-800:#2C4234;
+  --teal-50:#E0EEE4;--teal-100:#B9D8C4;--teal-400:#3E8C68;--teal-600:#24664A;--teal-800:#1D523B;
+  --amber-50:#F7EACB;--amber-100:#EBD49A;--amber-400:#C08A1E;--amber-800:#74500B;
+  --gray-50:#E9EEE7;--gray-100:#D8E0D5;--gray-400:#6B776E;--gray-600:#5B665E;--gray-800:#3B453E;
+  --coral-50:#F8E7DF;--coral-100:#EBC4B3;--coral-400:#A8431F;--coral-800:#8F3617;
+  --sage:#8EA58C;--fab:#B94E27;
+  --bg:#fff;--bg2:#EEF2EC;--text:#1C241F;--text2:#5B665E;--border:#D8E0D5;
   --safe-top:env(safe-area-inset-top,0px);
   --safe-bottom:env(safe-area-inset-bottom,0px);
   --nav-h:60px;
@@ -38,24 +37,24 @@
 html{overflow-x:hidden;touch-action:manipulation;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;}
 body{min-height:100vh;margin:0;overflow-x:hidden;background:var(--bg2);}
 body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden;}
-#app{max-width:430px;margin:0 auto;background:var(--bg);overflow-x:hidden;}
-.topbar{background:var(--pink-50);border-bottom:0.5px solid var(--pink-100);padding:calc(var(--safe-top) + 10px) 16px 10px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:50;}
-.topbar h1{font-size:16px;font-weight:500;color:var(--pink-800);flex:1;}
-.logo{width:28px;height:28px;border-radius:50%;background:var(--pink-400);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;color:#fff;flex-shrink:0;}
-.sync-pill{display:flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;background:var(--gray-50);color:var(--gray-800);border:0.5px solid var(--gray-100);transition:all .3s;flex-shrink:0;}
+#app{max-width:430px;margin:0 auto;background:var(--bg2);overflow-x:hidden;}
+.topbar{background:#344C3D;color:#fff;padding:calc(var(--safe-top) + 10px) 16px 10px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:50;}
+.topbar h1{font-size:18px;font-weight:700;letter-spacing:-.01em;color:#fff;flex:1;}
+.logo{display:flex;flex-shrink:0;}
+.sync-pill{display:flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;background:var(--gray-50);color:var(--gray-800);border:1px solid var(--gray-100);transition:all .3s;flex-shrink:0;}
 .sync-pill .dot{width:6px;height:6px;border-radius:50%;background:var(--gray-400);}
 .sync-pill.syncing{background:var(--amber-50);color:var(--amber-800);border-color:var(--amber-100);}
 .sync-pill.syncing .dot{background:var(--amber-400);}
-.sync-pill.ok{background:#344C3D;color:#fff;border-color:#344C3D;}
-.sync-pill.ok .dot{background:#8EA58C;}
+.sync-pill.ok{background:transparent;color:#fff;border-color:transparent;padding-right:0;}
+.sync-pill.ok .dot{background:#A9CBA2;}
 .sync-pill.error{background:var(--coral-50);color:var(--coral-800);border-color:var(--coral-100);}
 .sync-pill.error .dot{background:var(--coral-400);}
-.refresh-btn{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:none;background:transparent;color:var(--pink-600);cursor:pointer;padding:0;flex-shrink:0;transition:background .15s;}
-.refresh-btn:hover{background:var(--pink-50);}
+.refresh-btn{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:none;background:transparent;color:#fff;cursor:pointer;padding:0;flex-shrink:0;transition:background .15s;}
+.refresh-btn:hover{background:rgba(255,255,255,.12);}
 .refresh-btn:active{transform:scale(0.92);}
-.refresh-btn svg{width:16px;height:16px;}
+.refresh-btn svg{width:19px;height:19px;}
 .refresh-btn.spinning svg{animation:spin 0.8s linear infinite;}
-.ver-label{font-size:9px;color:var(--text2);opacity:.5;flex-shrink:0;margin-right:2px;}
+.ver-label{font-size:10px;color:#fff;opacity:.75;flex-shrink:0;margin-right:2px;}
 @keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
 
 /* ── Mais drawer ─────────────────────────────── */
@@ -67,16 +66,16 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden;}
 .drawer-item:active{background:var(--pink-50);}
 .drawer-item svg{width:20px;height:20px;color:var(--pink-600);flex-shrink:0;}
 .drawer-item .di-label{font-size:15px;font-weight:500;color:var(--text);}
-.drawer-sep{height:0.5px;background:var(--border);margin:2px 10px;}
+.drawer-sep{height:1px;background:var(--border);margin:2px 10px;}
 /* ── Calendário ─────────────────────────────── */
 .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
-.cal-arrow{width:38px;height:38px;border-radius:50%;border:0.5px solid var(--border);background:var(--bg);color:var(--pink-600);font-size:22px;line-height:1;cursor:pointer;font-family:inherit;}
+.cal-arrow{width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:var(--bg);color:var(--pink-600);font-size:22px;line-height:1;cursor:pointer;font-family:inherit;}
 .cal-arrow:active{background:var(--pink-50);}
 .cal-title{font-size:16px;font-weight:500;color:var(--text);text-transform:capitalize;}
 .cal-sub{font-size:12px;color:var(--text2);margin-top:2px;}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
 .cal-dow{font-size:11px;color:var(--text2);text-align:center;padding:4px 0;font-weight:500;}
-.cal-day{min-height:62px;border-radius:8px;padding:5px 2px;text-align:center;background:var(--bg2);min-width:0;}
+.cal-day{min-height:62px;border-radius:8px;padding:5px 2px;text-align:center;background:var(--bg);min-width:0;}
 .cal-day.has{background:var(--pink-50);cursor:pointer;}
 .cal-day.has:active{background:var(--pink-100);}
 .cal-day.none{background:var(--coral-50);}
@@ -113,60 +112,86 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden;}
 .vbar-lbl{font-size:9.5px;color:var(--text2);margin-top:5px;}
 .vbar-lbl.champ{color:var(--teal-600);font-weight:700;}
 .content{padding:16px;padding-bottom:calc(var(--nav-h) + var(--safe-bottom) + 24px);max-width:430px;margin:0 auto;}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:80;padding-bottom:env(safe-area-inset-bottom);background:var(--bg);border-top:0.5px solid var(--border);box-shadow:0 -4px 20px rgba(0,0,0,0.08);display:flex;align-items:flex-start;}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:80;padding-bottom:env(safe-area-inset-bottom);background:var(--bg);border-top:1px solid var(--border);box-shadow:0 -4px 20px rgba(0,0,0,0.08);display:flex;align-items:flex-start;}
 @media(min-width:431px){.tabs{left:50%;right:auto;width:430px;transform:translateX(-50%);}}
-.tab{flex:1;padding:8px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;border:none;background:transparent;color:var(--gray-400);font-size:10px;font-family:inherit;transition:color .15s;min-height:var(--nav-h);position:relative;}
-.tab.active{color:var(--pink-600);font-weight:600;}
-.tab.active::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:22px;height:3px;border-radius:0 0 4px 4px;background:var(--pink-400);}
-.tab-ico{width:38px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:12px;transition:background .2s ease;}
+.tab{flex:1;padding:8px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;border:none;background:transparent;color:var(--text2);font-size:11px;font-weight:500;font-family:inherit;transition:color .15s;min-height:var(--nav-h);position:relative;}
+.tab.active{color:var(--pink-600);font-weight:700;}
+.tab-ico{width:48px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:12px;transition:background .2s ease;}
 .tab.active .tab-ico{background:var(--pink-50);}
-.tab svg{width:18px;height:18px;transition:transform .2s;}
+.tab svg{width:20px;height:20px;transition:transform .2s;}
 .tab.active svg{transform:scale(1.08);}
-.stitle{font-size:11px;font-weight:500;color:var(--text2);margin-bottom:10px;text-transform:uppercase;letter-spacing:.06em;}
-.card{background:var(--bg);border:0.5px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;}
-.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;border:0.5px solid rgba(0,0,0,0.18);background:transparent;font-size:13px;cursor:pointer;font-family:inherit;color:var(--text);transition:background .12s;}
+.stitle{font-size:15px;font-weight:650;color:var(--text);margin-bottom:10px;}
+.card{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;font-size:13px;cursor:pointer;font-family:inherit;color:var(--text);transition:background .12s;}
 .btn:hover{background:var(--gray-50);}
 .btn-primary{background:var(--pink-400);border-color:var(--pink-400);color:#fff;}
-.btn-primary:hover{background:var(--pink-600);}
+.btn-primary:hover{background:#263A2E;}
 .btn-sm{padding:5px 10px;font-size:12px;}
+/* Botão só de ícone (editar, excluir, duplicar, rastreio) */
+.ibtn{width:36px;height:40px;padding:0;border:0;justify-content:center;color:var(--text2);}
+.ibtn:hover{background:transparent;}.ibtn:active{background:var(--pink-50);}
+.ibtn.on{color:var(--pink-600);}.ibtn.off{opacity:.45;}
+.acts{display:flex;margin-right:-8px;}
 .btn-danger{color:var(--coral-400);border-color:var(--coral-100);}
-input,select,textarea{width:100%;padding:8px 10px;border-radius:8px;border:0.5px solid rgba(0,0,0,0.2);font-size:16px;font-family:inherit;background:var(--bg);color:var(--text);margin-bottom:10px;}
+input,select,textarea{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border);font-size:16px;font-family:inherit;background:var(--bg);color:var(--text);margin-bottom:10px;}
+select{appearance:none;-webkit-appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B665E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:15px;}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pink-400);}
 label{font-size:12px;color:var(--text2);display:block;margin-bottom:3px;}
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:500;}
+/* Etiqueta de status, no formato da etiqueta de preço do ícone do app */
+.tag{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px 0 11px;font-size:12px;font-weight:600;white-space:nowrap;clip-path:polygon(9px 0,100% 0,100% 100%,9px 100%,0 50%);background:var(--gray-100);color:var(--text);}
+.tag::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--bg);}
+.tag.est{background:var(--amber-50);color:var(--amber-800);}
+.tag.lis{background:var(--pink-50);color:var(--pink-800);}
+.tag.exp{background:var(--coral-50);color:var(--coral-800);}
+.sx{margin-left:3px;font-size:12px;font-weight:500;color:var(--text2);}
+.ret{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--amber-800);white-space:nowrap;}
+.ret.urg{color:var(--coral-400);}
+.loc{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--text2);}
+.plat,.loc.plat{font-weight:600;color:var(--text);}
+.ic{flex-shrink:0;vertical-align:-.18em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+.vazio{color:var(--sage);margin-bottom:8px;}
+/* Avisos do topo do Dashboard */
+.aviso{display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 12px;border-radius:14px;margin-bottom:10px;font-size:14px;font-weight:600;cursor:pointer;}
+.aviso>span{flex:1;min-width:0;}
+.aviso small{display:block;font-size:12px;font-weight:400;margin-top:2px;line-height:1.4;}
 .bg-green{background:var(--green-50);color:var(--green-800);}
 .bg-pink{background:var(--pink-50);color:var(--pink-800);}
 .bg-amber{background:var(--amber-50);color:var(--amber-800);}
 .bg-gray{background:var(--gray-50);color:var(--gray-600);}
 .bg-teal{background:var(--teal-50);color:var(--teal-800);}
 .bg-coral{background:var(--coral-50);color:var(--coral-800);}
-.irow{padding:12px 0;border-bottom:0.5px solid rgba(0,0,0,0.07);}
-.irow.vendido{opacity:0.45;}
+.irow{padding:12px 0;border-bottom:1px solid var(--border);}
+.irow.vendido b{color:var(--text2);}
 .irow.vendido .iname{text-decoration:line-through;color:var(--text2);}
 .irow:last-child{border-bottom:none;}
-.iname{font-size:14px;font-weight:500;color:var(--text);margin-bottom:4px;}
+.iname{font-size:15px;font-weight:600;color:var(--text);margin-bottom:4px;}
+.isub b{font-weight:600;color:var(--text);}
 .isub{font-size:12px;color:var(--text2);display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
 .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
-.metric{background:var(--bg2);border-radius:8px;padding:12px;}
-.mlbl{font-size:11px;color:var(--text2);margin-bottom:4px;}
-.mval{font-size:20px;font-weight:500;color:var(--text);}
-.msub{font-size:11px;color:var(--text2);margin-top:2px;}
+.metric{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:12px;}
+.metric.hero{background:var(--pink-50);border-color:var(--pink-50);}
+.metric.hero .mlbl,.metric.hero .msub{color:var(--pink-800);}
+.card .metric,.modal .metric{background:var(--bg2);border-color:var(--bg2);border-radius:10px;}
+.mlbl{font-size:12px;color:var(--text2);margin-bottom:4px;}
+.mval{font-size:21px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text);}
+.msub{font-size:12px;color:var(--text2);margin-top:2px;}
 .sbar{position:relative;margin-bottom:14px;}
-.sbar input{padding-left:32px;padding-right:30px;margin-bottom:0;}
-.sbar svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--gray-400);pointer-events:none;}
+.sbar input{height:46px;border-radius:14px;padding-left:38px;padding-right:30px;margin-bottom:0;}
+.sbar svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--gray-400);pointer-events:none;}
 .ifield{position:relative;}
 .ifield input{padding-right:30px;}
 .iclear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:20px;height:20px;border:none;background:var(--gray-100);color:var(--text2);border-radius:50%;font-size:12px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;}
 .iclear:active{background:var(--gray-400);color:#fff;}
 .frow{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px;}
-.chip{padding:5px 12px;border-radius:20px;border:0.5px solid rgba(0,0,0,0.18);background:transparent;font-size:12px;cursor:pointer;white-space:nowrap;font-family:inherit;color:var(--text);transition:all .12s;}
+.chip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:18px;border:1px solid var(--border);background:var(--bg);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;font-family:inherit;color:var(--text);transition:all .12s;}
 .chip.active{background:var(--pink-400);color:#fff;border-color:var(--pink-400);}
 .empty{text-align:center;color:var(--text2);font-size:14px;padding:32px 0;}
 .mbg{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:200;display:flex;align-items:flex-end;justify-content:center;}
 .modal{background:var(--bg);border-radius:16px 16px 0 0;width:100%;max-width:430px;max-height:88vh;overflow-y:auto;overflow-x:hidden;padding:20px 16px 40px;}
 .mhdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
-.mhdr h2{font-size:16px;font-weight:500;color:var(--text);}
+.mhdr h2{font-size:17px;font-weight:650;color:var(--text);}
 .xbtn{background:none;border:none;font-size:22px;cursor:pointer;color:var(--gray-400);padding:0 4px;line-height:1;}
 .cfg-sec{margin-bottom:22px;}
 .cfg-sec h3{font-size:14px;font-weight:500;color:var(--text);margin-bottom:10px;}
@@ -175,16 +200,15 @@ label{font-size:12px;color:var(--text2);display:block;margin-bottom:3px;}
 .titem button{background:none;border:none;cursor:pointer;color:var(--gray-400);font-size:16px;line-height:1;padding:0;}
 .addtag{display:flex;gap:8px;}
 .addtag input{margin-bottom:0;flex:1;}
-.sku{font-size:11px;color:var(--text2);font-family:monospace;background:var(--gray-50);padding:2px 6px;border-radius:4px;}
 .pos{color:var(--teal-600);font-weight:500;}
 .neg{color:var(--coral-400);font-weight:500;}
-.t5row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:0.5px solid rgba(0,0,0,0.07);}
+.t5row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
 .t5row:last-child{border-bottom:none;}
-.t5n{width:22px;height:22px;border-radius:50%;background:var(--pink-50);color:var(--pink-800);font-size:11px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-.hr{border:none;border-top:0.5px solid rgba(0,0,0,0.08);margin:16px 0;}
+.t5n{width:16px;color:var(--pink-600);font-size:15px;font-weight:700;flex-shrink:0;}
+.hr{border:none;margin:18px 0 0;}
 /* fab */
-.fab{position:fixed;bottom:calc(var(--nav-h) + var(--safe-bottom) + 14px);right:18px;width:52px;height:52px;background:var(--pink-400);color:#fff;border:none;border-radius:50%;font-size:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 18px rgba(142,165,140,0.55);z-index:90;transition:transform .15s,box-shadow .15s;line-height:1;}
-.fab:active{transform:scale(0.92);box-shadow:0 2px 8px rgba(142,165,140,0.35);}
+.fab{position:fixed;bottom:calc(var(--nav-h) + var(--safe-bottom) + 14px);right:18px;width:52px;height:52px;background:var(--fab);color:#fff;border:none;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 18px rgba(185,78,39,.35);z-index:90;transition:transform .15s,box-shadow .15s;line-height:1;}
+.fab:active{transform:scale(0.92);box-shadow:0 2px 8px rgba(185,78,39,.3);}
 @media(min-width:431px){.fab{right:calc(50% - 430px/2 + 18px);}}
 /* setup */
 body.no-auth .tabs,body.no-auth .fab,body.no-auth .topbar{display:none!important;}
@@ -217,34 +241,34 @@ body.no-auth .content{padding:0;}
 .toast-wrap{position:fixed;top:calc(var(--safe-top) + 64px);left:50%;transform:translateX(-50%);width:calc(100% - 32px);max-width:398px;z-index:500;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
 .toast{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;font-size:13px;font-weight:500;box-shadow:0 4px 16px rgba(0,0,0,0.13);pointer-events:all;animation:toastIn .25s cubic-bezier(0.34,1.56,0.64,1);backdrop-filter:blur(8px);}
 .toast.out{animation:toastOut .2s ease-in forwards;}
-.toast-icon{font-size:15px;flex-shrink:0;}
-.toast.success{background:rgba(225,245,238,0.97);color:var(--teal-800);border:0.5px solid var(--teal-100);}
-.toast.error{background:rgba(250,236,231,0.97);color:var(--coral-800);border:0.5px solid var(--coral-100);}
-.toast.info{background:rgba(251,234,240,0.97);color:var(--pink-800);border:0.5px solid var(--pink-100);}
-.toast.warn{background:rgba(250,238,218,0.97);color:var(--amber-800);border:0.5px solid var(--amber-100);}
+.toast-icon{display:flex;flex-shrink:0;}
+.toast.success{background:rgba(224,238,228,0.97);color:var(--teal-800);border:1px solid var(--teal-100);}
+.toast.error{background:rgba(248,231,223,0.97);color:var(--coral-800);border:1px solid var(--coral-100);}
+.toast.info{background:rgba(220,231,216,0.97);color:var(--pink-800);border:1px solid var(--pink-100);}
+.toast.warn{background:rgba(247,234,203,0.97);color:var(--amber-800);border:1px solid var(--amber-100);}
 @keyframes toastIn{from{opacity:0;transform:translateY(-10px) scale(0.95)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes toastOut{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(-6px) scale(0.96)}}
 /* autocomplete */
 .ac-wrap{position:relative;margin-bottom:10px;}
 .ac-wrap input{margin-bottom:0;}
-.ac-drop{position:absolute;top:100%;left:0;right:0;background:var(--bg);border:0.5px solid rgba(0,0,0,0.2);border-top:none;border-radius:0 0 8px 8px;max-height:200px;overflow-y:auto;z-index:300;display:none;}
+.ac-drop{position:absolute;top:100%;left:0;right:0;background:var(--bg);border:1px solid var(--border);border-top:none;border-radius:0 0 8px 8px;max-height:200px;overflow-y:auto;z-index:300;display:none;}
 .ac-drop.open{display:block;}
-.ac-item{padding:10px 12px;font-size:13px;cursor:pointer;border-bottom:0.5px solid rgba(0,0,0,0.06);overflow:hidden;}
+.ac-item{padding:10px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border);overflow:hidden;}
 .ac-item:last-child{border-bottom:none;}
 .ac-item:hover,.ac-item.selected{background:var(--pink-50);}
 .ac-item .ac-name{font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
 .ac-item .ac-sku{font-size:11px;color:var(--text2);font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.notice{background:var(--amber-50);border:0.5px solid var(--amber-100);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--amber-800);margin-bottom:14px;}
+.notice{background:var(--amber-50);border:1px solid var(--amber-100);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--amber-800);margin-bottom:14px;}
 /* clickable week rows */
 .wk-row{cursor:pointer;transition:background .12s;margin:0 -14px;padding-left:14px;padding-right:14px;}
 .wk-row:hover,.wk-row:active{background:var(--pink-50);}
 .wk-row .wk-chev{color:var(--gray-400);font-size:18px;margin-left:6px;line-height:1;flex-shrink:0;}
 /* ver mais button + months section */
-.vm-btn{width:100%;background:transparent;border:none;color:var(--text2);font-size:12px;font-weight:500;padding:14px 0;cursor:pointer;display:flex;align-items:center;justify-content:center;border-top:0.5px solid rgba(0,0,0,0.06);margin-top:0;}
+.vm-btn{width:100%;background:transparent;border:none;color:var(--text2);font-size:12px;font-weight:500;padding:14px 0;cursor:pointer;display:flex;align-items:center;justify-content:center;border-top:1px solid var(--border);margin-top:0;}
 .vm-btn:hover,.vm-btn:active{color:var(--text);}
-.vm-divider{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;padding:8px 0 6px;border-bottom:0.5px solid rgba(0,0,0,0.06);margin:0 -14px 0;padding-left:14px;padding-right:14px;}
+.vm-divider{font-size:12px;font-weight:600;color:var(--text2);padding:8px 0 6px;border-bottom:1px solid var(--border);margin:0 -14px 0;padding-left:14px;padding-right:14px;}
 /* week detail modal */
-.wd-item{padding:12px 0;border-bottom:0.5px solid rgba(0,0,0,0.07);}
+.wd-item{padding:12px 0;border-bottom:1px solid var(--border);}
 .wd-item:last-child{border-bottom:none;}
 .wd-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px;}
 .wd-name{font-size:14px;font-weight:500;color:var(--text);flex:1;min-width:0;}
@@ -260,7 +284,7 @@ body.no-auth .content{padding:0;}
 <body>
 <div id="app">
   <div class="topbar">
-    <div class="logo">P</div>
+    <div class="logo"><svg class="ic" aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><path d="M9.5 6.5a2.5 2.5 0 1 1 3.5 2.3c-.7.300-1 .800-1 1.500v1L3.500 17c-1 .8-.5 2 .6 2h15.800c1.100 0 1.600-1.200.6-2L12 11.3"/></svg></div>
     <h1>PazuStore</h1>
     <span class="ver-label" id="verLabel"></span>
     <button class="refresh-btn" id="refreshBtn" onclick="forceRefresh()" title="Atualizar dados">
@@ -275,16 +299,16 @@ body.no-auth .content{padding:0;}
     <span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>Dashboard
   </button>
   <button class="tab" data-tab="inventario" onclick="go('inventario')">
-    <span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>Inventário
+    <span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5v1L3.5 17c-1 .8-.5 2 .6 2h15.8c1.1 0 1.6-1.2.6-2L12 11.3"/></svg></span>Inventário
   </button>
   <button class="tab" data-tab="listagem" onclick="go('listagem')">
-    <span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>Listagem
+    <span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg></span>Listagem
   </button>
   <button class="tab" data-tab="mais" onclick="openMaisDrawer()">
     <span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></span>Mais
   </button>
 </nav>
-<button class="fab" id="fab" style="display:none" onclick="fabAction()">＋</button>
+<button class="fab" id="fab" style="display:none" onclick="fabAction()" aria-label="Adicionar"><svg class="ic" aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M12 5v14M5 12h14"/></svg></button>
 <div id="mc"></div>
 <div class="toast-wrap" id="toastWrap"></div>
 <script>
@@ -301,7 +325,7 @@ document.addEventListener('touchend', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '51';
+const APP_VERSION = '52';
 const APP_VERSION_DATE = 'Dec 25, 2026';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
@@ -326,14 +350,57 @@ if(!Array.isArray(S.lotes)) S.lotes=[];
 let ultimoLote='';
 function saveL(){ try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){} }
 
+// ── ÍCONES ────────────────────────────────────────────────
+// Traço único em 24x24, na cor do texto em volta. Usar ico('nome') em vez de emoji
+const ICO={
+  pin:'<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  pencil:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/>',
+  truck:'<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+  box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  hanger:'<path d="M9.5 6.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5v1L3.5 17c-1 .8-.5 2 .6 2h15.8c1.1 0 1.6-1.2.6-2L12 11.3"/>',
+  tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  back:'<path d="M4 10h11a5 5 0 0 1 0 10h-4"/><path d="M8 6l-4 4 4 4"/>',
+  alert:'<path d="M12 4L2.5 20h19z"/><path d="M12 10v4.500M12 17.3v.2"/>',
+  chev:'<path d="M9 5l7 7-7 7"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  sync:'<path d="M20 5v5h-5M4 19v-5h5"/><path d="M5 9a8 8 0 0 1 14-1l1 2M19 15a8 8 0 0 1-14 1l-1-2"/>',
+  people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 5a3.5 3.5 0 0 1 0 6.500M18 14.500c2.3.8 3.5 2.7 3.5 5.5"/>',
+  person:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.500c0-4 3.5-6 7.5-6s7.5 2 7.5 6"/>',
+  ok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+  erro:'<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.800v.2"/>',
+  bulb:'<path d="M9 18h6M10 21h4"/><path d="M8.5 15A6.5 6.5 0 1 1 15.5 15v3h-7z"/>',
+  money:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.8"/>',
+  chart:'<path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12v.01"/>',
+  trend:'<path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/>',
+  bolt:'<path d="M13 2.500L5 13.500h6l-1 8 8-11h-6z"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  cart:'<path d="M2.5 4H5l2.5 11h10.500l2.5-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+  star:'<path d="M12 3.500l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 17.1 6.7 20l1.1-6L3.4 9.800l6-.8z"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.5 12h2M19.5 12h2M5.3 5.300l1.4 1.400M17.3 17.300l1.4 1.400M5.3 18.700l1.4-1.400M17.3 6.700l1.4-1.4"/>',
+  cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  cup:'<path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.5 5M17 6h3c0 3-1 5-3.5 5M12 15v4M8.5 20h7"/>',
+  mail:'<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>',
+  bag:'<path d="M5 8h14l1 12.500H4z"/><path d="M8.5 10.500V7a3.5 3.5 0 0 1 7 0v3.5"/>',
+  hash:'<path d="M9 4L7 20M17 4l-2 16M4 9h16M4 15h16"/>',
+  list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6v.01M4.5 12v.01M4.5 18v.01"/>',
+};
+function ico(n,t=16){ return `<svg class="ic" aria-hidden="true" width="${t}" height="${t}" viewBox="0 0 24 24">${ICO[n]}</svg>`; }
+
 // ── TOAST ──────────────────────────────────────────────────
-const ICONS={success:'✅',error:'❌',info:'ℹ️',warn:'⚠️'};
+const ICONS={success:'ok',error:'erro',info:'info',warn:'alert'};
 function toast(msg, type='info', duration=3000){
   const wrap=document.getElementById('toastWrap');
   if(!wrap) return;
   const el=document.createElement('div');
   el.className='toast '+type;
-  el.innerHTML=`<span class="toast-icon">${ICONS[type]||'ℹ️'}</span><span>${msg}</span>`;
+  el.innerHTML=`<span class="toast-icon">${ico(ICONS[type]||'info',18)}</span><span>${msg}</span>`;
   wrap.appendChild(el);
   setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),220); }, duration);
 }
@@ -623,12 +690,12 @@ async function syncFromSupabase(silent){
     if(mudou && !modalAberto && !editandoInput) render();
 
     setSyncUI('ok','sincronizado');
-    console.log('[sync] ✅ Concluído com sucesso', {mudou});
+    console.log('[sync] Concluído com sucesso', {mudou});
   }catch(e){
     if(!AUTH) return;
     setSyncUI('error','sem conexão');
     if(!silent) toast('Erro ao sincronizar com o Supabase','error');
-    console.error('[sync] ❌ Falhou:', e.message);
+    console.error('[sync] Falhou:', e.message);
     console.error('[sync] Stack:', e.stack);
   }
 }
@@ -824,8 +891,8 @@ function getLoc(sku){
 function locBadge(sku){
   const l=getLoc(sku);
   return l
-    ? `<span class="sku" title="Localização">📍 ${l}</span>`
-    : `<span class="sku" style="opacity:.55" title="Sem localização definida">📍 —</span>`;
+    ? `<span class="loc" title="Localização">${ico('pin',14)}${l}</span>`
+    : `<span class="loc" style="opacity:.6" title="Sem localização definida">${ico('pin',14)}—</span>`;
 }
 // Helper: dias em estoque de um item (pela dataCompra). Retorna null se não houver data.
 function diasEmEstoque(item){
@@ -849,11 +916,10 @@ function retBadge(sku, opts){
   if(!inv || !inv.retornavel) return '';
   if(getSV(sku)==='Vendido') return ''; // vendido não precisa devolver
   const urgente=isRetUrgente(inv);
-  const size=opts.small?'10px':'11px';
   if(urgente){
-    return `<span class="badge bg-coral" style="font-size:${size}" title="Devolver urgente — ${diasEmEstoque(inv)} dias em estoque">⚠️ Retornar</span>`;
+    return `<span class="ret urg" title="Devolver urgente — ${diasEmEstoque(inv)} dias em estoque">${ico('alert',14)}Retornar</span>`;
   }
-  return `<span class="badge bg-amber" style="font-size:${size}" title="Item retornável">🔄 Retornável</span>`;
+  return `<span class="ret" title="Item retornável">${ico('back',14)}Retornável</span>`;
 }
 function cleanDate(v){
   if(!v) return '';
@@ -862,7 +928,7 @@ function cleanDate(v){
   const m=s.match(/^(\d{4}-\d{2}-\d{2})/);
   return m?m[1]:'';
 }
-function fm(v){ const n=parseFloat(v)||0, t=Math.abs(n).toFixed(2); return (n<0&&t!=='0.00'?'-$':'$')+t; }
+function fm(v){ const n=parseFloat(v)||0, t=Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+\.)/g,','); return (n<0&&t!=='0.00'?'-$':'$')+t; }
 // Versão compacta pra caber em espaços estreitos (ex: barra de gráfico): $2024.80 -> $2k
 function fmCompact(v){
   const n=parseFloat(v)||0, sign=n<0?'-':'', abs=Math.abs(n);
@@ -1116,31 +1182,18 @@ function renderDash(){
 
   return `
     ${retornaveisUrgentes.length>0?`
-      <div style="display:flex;align-items:center;gap:8px;background:var(--coral-50);border-radius:20px;padding:7px 12px;margin-bottom:12px;cursor:pointer" onclick="go('relatorios');relTab='returns';render()">
-        <span style="font-size:13px;flex-shrink:0">🔄</span>
-        <span style="flex:1;min-width:0;font-size:12px;color:var(--coral-800)">${retornaveisUrgentes.length} ${retornaveisUrgentes.length===1?'item retornável':'itens retornáveis'} para revisar</span>
-        <span style="color:var(--coral-800);opacity:.6;font-size:15px;flex-shrink:0">›</span>
+      <div class="aviso" style="background:var(--coral-50);color:var(--coral-400)" onclick="go('relatorios');relTab='returns';render()">
+        ${ico('back',20)}<span>${retornaveisUrgentes.length} ${retornaveisUrgentes.length===1?'item retornável':'itens retornáveis'} para revisar</span>${ico('chev')}
       </div>
     `:''}
     ${insumosBaixos.length>0?`
-      <div class="card" style="background:var(--amber-50);border-color:var(--amber-100);margin-bottom:12px;cursor:pointer" onclick="gastosTab='insumos';go('gastos')">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <div style="flex:1;min-width:0">
-            <div style="font-size:13px;color:var(--amber-800);font-weight:600;margin-bottom:4px">⚠️ Estoque de insumos baixo</div>
-            <div style="font-size:12px;color:var(--amber-800);line-height:1.5">
-              ${insumosBaixos.map(i=>`<b>${i.nome}</b> (${i.qtdEstoque}/${i.qtdMinima})`).join(' · ')}
-            </div>
-          </div>
-          <span style="color:var(--amber-800);font-size:18px;flex-shrink:0">›</span>
-        </div>
+      <div class="aviso" style="background:var(--amber-50);color:var(--amber-800)" onclick="gastosTab='insumos';go('gastos')">
+        ${ico('alert',20)}<span>Estoque de insumos baixo<small>${insumosBaixos.map(i=>`${i.nome} (${i.qtdEstoque} de ${i.qtdMinima})`).join(', ')}</small></span>${ico('chev')}
       </div>
     `:''}
     ${aEnviar.length>0?`
-      <div class="card" style="background:var(--teal-50);border-color:var(--teal-100);margin-bottom:12px;cursor:pointer" onclick="go('envios')">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <div style="font-size:13px;color:var(--teal-800);font-weight:600">📦 ${aEnviar.length} ${aEnviar.length===1?'item aguardando envio':'itens aguardando envio'}</div>
-          <span style="color:var(--teal-800);font-size:18px;flex-shrink:0">›</span>
-        </div>
+      <div class="aviso" style="background:var(--pink-50);color:var(--pink-800)" onclick="go('envios')">
+        ${ico('truck',20)}<span>${aEnviar.length} ${aEnviar.length===1?'item aguardando envio':'itens aguardando envio'}</span>${ico('chev')}
       </div>
     `:''}
     <p class="stitle">Resumo financeiro</p>
@@ -1148,12 +1201,12 @@ function renderDash(){
       <div class="metric"><div class="mlbl">Total investido</div><div class="mval">${fm(totalInvestido)}</div><div class="msub">Mercadoria + fixos + insumos</div></div>
       <div class="metric"><div class="mlbl">Total em mercadoria</div><div class="mval">${fm(totalMercadoria)}</div><div class="msub">${inv.length} ${inv.length===1?'peça':'peças'}</div></div>
       <div class="metric"><div class="mlbl">Mercadoria vendida</div><div class="mval">${fm(totalPagoVend)}</div><div class="msub">${vends.length} ${vends.length===1?'peça vendida':'peças vendidas'}</div></div>
-      <div class="metric"><div class="mlbl">Lucro total</div><div class="mval ${lucroTotal>=0?'pos':'neg'}">${fm(lucroTotal)}</div><div class="msub">Já descontando embalagens</div></div>
-      <div class="metric"><div class="mlbl">Lucro real</div><div class="mval ${lucroReal>=0?'pos':'neg'}">${fm(lucroReal)}</div><div class="msub">Arrecadado − investido total</div></div>
+      <div class="metric hero"><div class="mlbl">Lucro total</div><div class="mval ${lucroTotal>=0?'pos':'neg'}">${fm(lucroTotal)}</div><div class="msub">Já descontando embalagens</div></div>
+      <div class="metric hero"><div class="mlbl">Lucro real</div><div class="mval ${lucroReal>=0?'pos':'neg'}">${fm(lucroReal)}</div><div class="msub">Arrecadado − investido total</div></div>
       <div class="metric"><div class="mlbl">Total arrecadado</div><div class="mval">${fm(totalVV)}</div></div>
-      <div class="metric"><div class="mlbl">Custos fixos</div><div class="mval" style="color:var(--coral-400)">${fm(totalFixos)}</div></div>
-      <div class="metric"><div class="mlbl">Insumos</div><div class="mval" style="color:var(--coral-400)">${fm(totalInsumos)}</div></div>
-      <div class="metric"><div class="mlbl">Custo embalagens</div><div class="mval" style="color:var(--coral-400)">${fm(totalEmb)}</div></div>
+      <div class="metric"><div class="mlbl">Custos fixos</div><div class="mval">${fm(totalFixos)}</div></div>
+      <div class="metric"><div class="mlbl">Insumos</div><div class="mval">${fm(totalInsumos)}</div></div>
+      <div class="metric"><div class="mlbl">Custo embalagens</div><div class="mval">${fm(totalEmb)}</div></div>
       <div class="metric"><div class="mlbl">Margem média</div><div class="mval">${mg.toFixed(1)}%</div></div>
     </div>
     <div class="metric" style="margin-bottom:14px">
@@ -1211,10 +1264,10 @@ function renderEnvios(){
       <span style="font-size:18px;color:var(--text2)">‹</span>
       <span style="font-size:13px;font-weight:500;color:var(--text2)">Dashboard</span>
     </div>
-    <p class="stitle">📦 Aguardando envio (${items.length})</p>
+    <p class="stitle">Aguardando envio (${items.length})</p>
     ${items.length===0?`
       <div class="card" style="padding:24px 14px;text-align:center">
-        <div style="font-size:32px;margin-bottom:8px">📭</div>
+        <div class="vazio">${ico('truck',36)}</div>
         <div style="font-size:14px;font-weight:600;margin-bottom:4px">Nada pendente</div>
         <div style="font-size:12px;color:var(--text2)">Todo item vendido já foi marcado como enviado.</div>
       </div>
@@ -1227,14 +1280,14 @@ function renderEnvios(){
             <div class="iname" style="font-size:13.5px;margin-bottom:5px">${l.nome}</div>
             <div class="isub">
               ${locBadge(l.sku)}
-              <span style="background:var(--purple-50);color:var(--purple-800);padding:2px 7px;border-radius:20px;font-size:11px">${l.plataforma||'—'}</span>
+              <span class="plat">${l.plataforma||'—'}</span>
               <span>${fm(l.valorVendido)}</span>
             </div>
           </div>
           ${l.dias!=null?`<span class="badge bg-${urgente?'coral':'amber'}" style="flex-shrink:0;font-weight:600">${l.dias} ${l.dias===1?'dia':'dias'}</span>`:''}
         </div>
-        <div style="margin-top:10px;padding-top:8px;border-top:0.5px solid rgba(0,0,0,.06)">
-          <button class="btn btn-sm btn-primary" style="width:100%" onclick="marcarEnviado('${l.id}')">✓ Marcar como enviado</button>
+        <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">
+          <button class="btn btn-sm btn-primary" style="width:100%" onclick="marcarEnviado('${l.id}')">${ico('truck',17)}Marcar como enviado</button>
         </div>
       </div>`;
     }).join('')}
@@ -1310,7 +1363,7 @@ function renderWeekly(lst,inv){
               <div style="font-size:13px;font-weight:500;color:var(--teal-600)">${fm(data.vendas)}</div>
               <div style="font-size:11px;color:var(--text2)">lucro: <span class="${data.lucro>=0?'pos':'neg'}">${fm(data.lucro)}</span></div>
             </div>
-            <span class="wk-chev">›</span>
+            <span class="wk-chev">${ico('chev')}</span>
           </div>
         </div>
       </div>`).join('')}
@@ -1333,7 +1386,7 @@ function renderWeekly(lst,inv){
                   <div style="font-size:13px;font-weight:500;color:var(--teal-600)">${fm(data.vendas)}</div>
                   <div style="font-size:11px;color:var(--text2)">lucro: <span class="${data.lucro>=0?'pos':'neg'}">${fm(data.lucro)}</span></div>
                 </div>
-                <span class="wk-chev">›</span>
+                <span class="wk-chev">${ico('chev')}</span>
               </div>
             </div>
           </div>`).join('')}
@@ -1421,7 +1474,7 @@ function openMonthDetail(monthKey){
                     <div style="font-size:13px;font-weight:500;color:var(--teal-600)">${fm(data.vendas)}</div>
                     <div style="font-size:11px;color:var(--text2)">lucro: <span class="${data.lucro>=0?'pos':'neg'}">${fm(data.lucro)}</span></div>
                   </div>
-                  <span class="wk-chev">›</span>
+                  <span class="wk-chev">${ico('chev')}</span>
                 </div>
               </div>
             </div>`).join('')}
@@ -1512,8 +1565,9 @@ function openWeekDetail(weekStart){
 }
 
 // ── INVENTÁRIO ────────────────────────────────────────────
-function bStatus(s){ return s==='Em Estoque'?`<span class="badge bg-teal">${s}</span>`:s==='Listado'?`<span class="badge bg-pink">${s}</span>`:`<span class="badge bg-gray">${s||'—'}</span>`; }
-function bVenda(s){ return s==='Vendido'?`<span class="badge bg-green">${s}</span>`:s==='Ativo'?`<span class="badge bg-amber">${s}</span>`:s==='Expirado'?`<span class="badge bg-coral">${s}</span>`:`<span class="badge bg-gray">${s||'—'}</span>`; }
+function etq(c,t){ return `<span class="tag ${c}">${t}</span>`; }
+function bStatus(s){ return etq(s==='Em Estoque'?'est':s==='Listado'?'lis':'',s||'—'); }
+function bVenda(s){ return etq(s==='Ativo'?'lis':s==='Expirado'?'exp':'',s||'—'); }
 
 // Cicla pelos valores do filtro de status do inventário
 function cycleInvStatus(){
@@ -1561,10 +1615,10 @@ function renderInv(){
     </div>
     <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
       <div class="frow" style="margin:0;flex:1;min-width:0;gap:6px">
-        <button class="chip active" onclick="cycleInvStatus()" title="Toque pra alternar">${invStatus==='Todos'?'📦 Todos':invStatus==='Em Estoque'?'🏠 Em Estoque':invStatus==='Listados'?'🟢 Listados':'✅ Vendidos'}</button>
-        <button class="chip active" onclick="cycleInvSexo()" title="Toque pra alternar">${invSexo==='Todos'?'👥 Todos':invSexo==='F'?'👩 F':invSexo==='M'?'👨 M':'🧑 U'}</button>
+        <button class="chip active" onclick="cycleInvStatus()" title="Toque pra alternar">${invStatus==='Todos'?ico('box')+'Todos':invStatus==='Em Estoque'?ico('hanger')+'Em Estoque':invStatus==='Listados'?ico('tag')+'Listados':ico('check')+'Vendidos'}</button>
+        <button class="chip active" onclick="cycleInvSexo()" title="Toque pra alternar">${invSexo==='Todos'?ico('people')+'Todos':ico('person')+invSexo}</button>
       </div>
-      <select onchange="invSort=this.value;render()" style="width:auto;margin:0;padding:5px 10px;font-size:12px;flex-shrink:0">
+      <select onchange="invSort=this.value;render()" style="width:auto;margin:0;height:36px;padding:0 28px 0 13px;border-radius:18px;font-size:13px;font-weight:600;flex-shrink:0">
         <option value="recente" ${invSort==='recente'?'selected':''}>Mais recente</option>
         <option value="az" ${invSort==='az'?'selected':''}>A → Z</option>
         <option value="za" ${invSort==='za'?'selected':''}>Z → A</option>
@@ -1574,7 +1628,7 @@ function renderInv(){
       </select>
     </div>
     <div style="margin-bottom:10px">
-      <select onchange="invF=this.value;render()" style="width:100%;margin:0;padding:8px 10px;font-size:14px">
+      <select onchange="invF=this.value;render()" style="width:100%;margin:0;height:42px;padding:0 30px 0 12px;border-radius:14px;font-size:15px">
         ${cats.map(c=>`<option value="${c}" ${invF===c?'selected':''}>${c==='Todos'?'Todas as categorias':c}</option>`).join('')}
       </select>
     </div>
@@ -1587,20 +1641,20 @@ function renderInv(){
         return `<div class="irow ${sv==='Vendido'?'vendido':''}">
           <div style="display:flex;justify-content:space-between;gap:8px">
             <div style="flex:1;min-width:0">
-              <div class="iname">${i.nome}${i.sexo?` <span class="badge bg-${i.sexo==='F'?'pink':i.sexo==='M'?'teal':'gray'}" style="font-size:10px;margin-left:4px">${i.sexo}</span>`:''} ${retBadge(i.sku,{small:true})}</div>
+              <div class="iname">${i.nome}${i.sexo?` <span class="sx">${i.sexo}</span>`:''} ${retBadge(i.sku,{small:true})}</div>
               <div class="isub" style="margin-bottom:6px">${locBadge(i.sku)}<span>${i.categoria||'—'}</span><span>${i.estadoCompra||'—'}</span></div>
               <div class="isub">
-                <span>Pago: <b>${fm(i.valorPago)}</b>${(()=>{const l=i.loteId&&S.lotes.find(x=>x.id===i.loteId);return l?` <span style="opacity:.7">· 📦 ${esc(loteNome(l))}</span>`:''})()}</span>
+                <span>Pago: <b>${fm(i.valorPago)}</b>${(()=>{const l=i.loteId&&S.lotes.find(x=>x.id===i.loteId);return l?` <span style="opacity:.7">· ${ico('box',13)} ${esc(loteNome(l))}</span>`:''})()}</span>
                 ${vv?`<span>Vendido: <b>${fm(vv)}</b></span>`:''}
                 ${emb?`<span>Emb: <b>${fm(emb)}</b></span>`:''}
                 ${vv?`<span class="${lucro>=0?'pos':'neg'}">Lucro: ${fm(lucro)} (${mg.toFixed(0)}%)</span>`:''}
               </div>
             </div>
             <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end;flex-shrink:0">
-              ${sv==='Vendido'?'<span class="badge bg-green">✅ Vendido</span>':sv==='Ativo'?'<span class="badge bg-pink">🟢 Listado</span>':'<span class="badge bg-teal">🏠 Em Estoque</span>'}
-              <div style="display:flex;gap:4px;margin-top:2px">
-                <button class="btn btn-sm" onclick="openInvModalObj(${esc(JSON.stringify(i))})" style="padding:4px 8px">✏️</button>
-                <button class="btn btn-sm btn-danger" onclick="delInv('${i.sku}')" style="padding:4px 8px">🗑</button>
+              ${sv==='Vendido'?etq('','Vendido'):sv==='Ativo'?etq('lis','Listado'):etq('est','Em Estoque')}
+              <div class="acts">
+                <button class="btn ibtn" onclick="openInvModalObj(${esc(JSON.stringify(i))})" aria-label="Editar">${ico('pencil',19)}</button>
+                <button class="btn ibtn btn-danger" onclick="delInv('${i.sku}')" aria-label="Excluir">${ico('trash',19)}</button>
               </div>
             </div>
           </div>
@@ -1643,7 +1697,7 @@ async function addTrackingPrompt(listingId){
   document.getElementById('mc').innerHTML=`
     <div class="mbg" onclick="if(event.target===this)cm()">
       <div class="modal">
-        <div class="mhdr"><h2>📦 Código de rastreio</h2><button class="xbtn" onclick="cm()">×</button></div>
+        <div class="mhdr"><h2>Código de rastreio</h2><button class="xbtn" onclick="cm()">×</button></div>
         <label>Código (USPS, UPS, FedEx, DHL)</label>
         <div class="ifield"><input type="text" id="trk_inp" value="${esc(l.trackingCode)}" placeholder="Ex: 9400111899223456789012" autofocus/>${iclear('trk_inp')}</div>
         <div style="font-size:11px;color:var(--text2);margin-top:6px;margin-bottom:14px">A transportadora será detectada automaticamente.</div>
@@ -1700,7 +1754,7 @@ function renderLst(){
               <div class="iname">${nome} ${retBadge(l.sku,{small:true})}</div>
               <div class="isub" style="margin-bottom:6px">
                 ${locBadge(l.sku)}
-                <span style="background:var(--purple-50);color:var(--purple-800);padding:2px 7px;border-radius:20px;font-size:11px">${l.plataforma||'—'}</span>
+                <span class="plat">${l.plataforma||'—'}</span>
               </div>
               <div class="isub">
                 <span>Listado: <b>${fm(l.valorListado)}</b></span>
@@ -1710,14 +1764,14 @@ function renderLst(){
             </div>
             <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end;flex-shrink:0">
               ${bVenda(l.status)}
-              <div style="display:flex;gap:4px;margin-top:2px">
+              <div class="acts">
                 ${l.status==='Vendido'?(l.trackingCode
-                  ?`<button class="btn btn-sm" onclick="openTracking('${(l.trackingCode||'').replace(/'/g,"\\'")}')" style="padding:4px 8px" title="Rastrear ${(detectCarrier(l.trackingCode)||{}).name||''}">📦</button>`
-                  :`<button class="btn btn-sm" onclick="addTrackingPrompt('${l.id}')" style="padding:4px 8px;opacity:0.4" title="Adicionar código de rastreio">📦</button>`
+                  ?`<button class="btn ibtn on" onclick="openTracking('${(l.trackingCode||'').replace(/'/g,"\\'")}')" title="Rastrear ${(detectCarrier(l.trackingCode)||{}).name||''}">${ico('truck',19)}</button>`
+                  :`<button class="btn ibtn off" onclick="addTrackingPrompt('${l.id}')" title="Adicionar código de rastreio" aria-label="Adicionar código de rastreio">${ico('truck',19)}</button>`
                 ):''}
-                <button class="btn btn-sm" onclick="dupLst(${esc(JSON.stringify(l))})" style="padding:4px 8px" title="Duplicar">⧉</button>
-                <button class="btn btn-sm" onclick="openLstModalObj(${esc(JSON.stringify(l))})" style="padding:4px 8px">✏️</button>
-                <button class="btn btn-sm btn-danger" onclick="delLst('${l.id}')" style="padding:4px 8px">🗑</button>
+                <button class="btn ibtn" onclick="dupLst(${esc(JSON.stringify(l))})" title="Duplicar" aria-label="Duplicar">${ico('copy',19)}</button>
+                <button class="btn ibtn" onclick="openLstModalObj(${esc(JSON.stringify(l))})" aria-label="Editar">${ico('pencil',19)}</button>
+                <button class="btn ibtn btn-danger" onclick="delLst('${l.id}')" aria-label="Excluir">${ico('trash',19)}</button>
               </div>
             </div>
           </div>
@@ -1730,8 +1784,8 @@ function renderLst(){
 function renderGastos(){
   return `
     <div class="frow" style="margin-bottom:14px">
-      <button class="chip ${gastosTab==='fixos'?'active':''}" onclick="gastosTab='fixos';render()">💰 Custos fixos</button>
-      <button class="chip ${gastosTab==='insumos'?'active':''}" onclick="gastosTab='insumos';render()">📦 Insumos</button>
+      <button class="chip ${gastosTab==='fixos'?'active':''}" onclick="gastosTab='fixos';render()">${ico('money')}Custos fixos</button>
+      <button class="chip ${gastosTab==='insumos'?'active':''}" onclick="gastosTab='insumos';render()">${ico('box')}Insumos</button>
     </div>
     ${gastosTab==='fixos'?renderGastosFixos():renderInsumos()}
   `;
@@ -1764,12 +1818,12 @@ function renderGastosFixos(){
       <input id="gastosFSearch" placeholder="Buscar por descrição..." value="${esc(gastosFQ)}" oninput="gastosFQ=this.value;render();const el=document.getElementById('gastosFSearch');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}"/>${gastosFQ?iclear('gastosFSearch'):''}
     </div>
     <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center">
-      <select onchange="gastosFSort=this.value;render()" style="width:auto;margin:0;padding:5px 10px;font-size:12px;flex:1">
-        <option value="recente" ${gastosFSort==='recente'?'selected':''}>📅 Mais recente</option>
-        <option value="antigo" ${gastosFSort==='antigo'?'selected':''}>📅 Mais antigo</option>
-        <option value="maior" ${gastosFSort==='maior'?'selected':''}>💰 Maior valor</option>
-        <option value="menor" ${gastosFSort==='menor'?'selected':''}>💰 Menor valor</option>
-        <option value="az" ${gastosFSort==='az'?'selected':''}>🔤 A → Z</option>
+      <select onchange="gastosFSort=this.value;render()" style="width:auto;margin:0;height:40px;padding:0 30px 0 12px;border-radius:14px;font-size:14px;flex:1">
+        <option value="recente" ${gastosFSort==='recente'?'selected':''}>Mais recente</option>
+        <option value="antigo" ${gastosFSort==='antigo'?'selected':''}>Mais antigo</option>
+        <option value="maior" ${gastosFSort==='maior'?'selected':''}>Maior valor</option>
+        <option value="menor" ${gastosFSort==='menor'?'selected':''}>Menor valor</option>
+        <option value="az" ${gastosFSort==='az'?'selected':''}>A → Z</option>
       </select>
     </div>
     ${gastos.length===0?`<div class="empty">${filtrando?'Nenhum custo encontrado com esse filtro':'Nenhum custo fixo registrado'}</div>`:`
@@ -1783,8 +1837,8 @@ function renderGastosFixos(){
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
               <div style="font-size:15px;font-weight:500;color:var(--coral-400)">${fm(g.valor)}</div>
-              <button class="btn btn-sm" onclick="openGastoModal(${esc(JSON.stringify(g))})" style="padding:4px 8px">✏️</button>
-              <button class="btn btn-sm btn-danger" onclick="delGasto('${g.id}')" style="padding:4px 8px">🗑</button>
+              <button class="btn ibtn" onclick="openGastoModal(${esc(JSON.stringify(g))})" aria-label="Editar">${ico('pencil',19)}</button>
+              <button class="btn ibtn btn-danger" onclick="delGasto('${g.id}')" aria-label="Excluir">${ico('trash',19)}</button>
             </div>
           </div>
         </div>`).join('')}
@@ -1811,11 +1865,11 @@ function renderInsumos(){
     </div>
     ${baixos.length>0?`
       <div class="card" style="background:var(--amber-50);border-color:var(--amber-100);margin-bottom:10px">
-        <div style="font-size:12px;color:var(--amber-800);font-weight:500;margin-bottom:4px">⚠️ Estoque baixo</div>
+        <div style="font-size:12px;color:var(--amber-800);font-weight:500;margin-bottom:4px">${ico('alert')} Estoque baixo</div>
         <div style="font-size:12px;color:var(--amber-800)">${baixos.map(i=>`<b>${i.nome}</b> (${i.qtdEstoque} restante${i.qtdEstoque==1?'':'s'})`).join(' · ')}</div>
       </div>
     `:''}
-    ${insumos.length===0?'<div class="empty">Nenhum insumo cadastrado. Use o botão ＋ para adicionar embalagens, fitas, etc.</div>':`
+    ${insumos.length===0?'<div class="empty">Nenhum insumo cadastrado. Use o botão + para adicionar embalagens, fitas, etc.</div>':`
     <div class="card" style="padding:0 14px">
       ${insumos.map(i=>{
         const qtd=parseFloat(i.qtdEstoque)||0;
@@ -1825,7 +1879,7 @@ function renderInsumos(){
         <div class="irow">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px">
             <div style="flex:1;min-width:0">
-              <div class="iname">${i.nome} ${baixo?'<span class="badge bg-amber" style="margin-left:4px">baixo</span>':''} ${(i.valorPago==null||i.valorPago==='')?'<span class="badge bg-coral" style="margin-left:4px;font-size:10px" title="Falta informar o valor pago da compra inicial">⚠️ sem valor</span>':''}</div>
+              <div class="iname">${i.nome} ${baixo?'<span class="badge bg-amber" style="margin-left:4px">baixo</span>':''} ${(i.valorPago==null||i.valorPago==='')?'<span class="badge bg-coral" style="margin-left:4px;font-size:10px" title="Falta informar o valor pago da compra inicial">'+ico('alert',12)+' sem valor</span>':''}</div>
               <div class="isub" style="margin-top:4px">
                 <span>Estoque: <b style="color:${baixo?'var(--amber-800)':'var(--text)'}">${qtd}</b></span>
                 <span>Mín: <b>${min}</b></span>
@@ -1833,11 +1887,11 @@ function renderInsumos(){
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-              <button class="btn btn-sm" onclick="openInsumoModal(${esc(JSON.stringify(i))})" style="padding:4px 8px">✏️</button>
-              <button class="btn btn-sm btn-danger" onclick="delInsumo('${i.id}')" style="padding:4px 8px">🗑</button>
+              <button class="btn ibtn" onclick="openInsumoModal(${esc(JSON.stringify(i))})" aria-label="Editar">${ico('pencil',19)}</button>
+              <button class="btn ibtn btn-danger" onclick="delInsumo('${i.id}')" aria-label="Excluir">${ico('trash',19)}</button>
             </div>
           </div>
-          <button class="btn btn-sm btn-primary" style="width:100%;padding:6px" onclick="openCompraInsumoModal(${esc(JSON.stringify(i))})">＋ Comprar mais</button>
+          <button class="btn btn-sm btn-primary" style="width:100%;padding:6px" onclick="openCompraInsumoModal(${esc(JSON.stringify(i))})">${ico('plus',15)}Comprar mais</button>
         </div>`;
       }).join('')}
     </div>`}`;
@@ -1861,11 +1915,11 @@ function openInsumoModal(item){
         <div class="mhdr"><h2>${e?'Editar insumo':'Novo insumo'}</h2><button class="xbtn" onclick="cm()">×</button></div>
         ${ehLegado ? `
         <div class="card" style="padding:10px 12px;background:var(--amber-50);border-color:var(--amber-100);margin-bottom:12px">
-          <div style="font-size:12px;color:var(--amber-800);line-height:1.4">⚠️ Este insumo foi cadastrado antes do novo sistema. Informe o <b>valor pago real</b> e a <b>quantidade comprada original</b> pra completar o histórico.</div>
+          <div style="font-size:12px;color:var(--amber-800);line-height:1.4">${ico('alert')} Este insumo foi cadastrado antes do novo sistema. Informe o <b>valor pago real</b> e a <b>quantidade comprada original</b> pra completar o histórico.</div>
         </div>`:''}
         ${camposTravados ? `
         <div class="card" style="padding:10px 12px;background:var(--bg2);margin-bottom:12px">
-          <div style="font-size:11px;color:var(--text2);line-height:1.4">💡 Aqui você só edita <b>nome</b> e <b>qtd mínima</b>. Pra adicionar mais estoque, use o botão <b>"+ Comprar mais"</b> na lista de insumos — ele faz a média ponderada do valor unitário automaticamente.</div>
+          <div style="font-size:11px;color:var(--text2);line-height:1.4">${ico('bulb')} Aqui você só edita <b>nome</b> e <b>qtd mínima</b>. Pra adicionar mais estoque, use o botão <b>"+ Comprar mais"</b> na lista de insumos — ele faz a média ponderada do valor unitário automaticamente.</div>
         </div>`:''}
         <label>Nome do insumo</label>
         <div class="ifield"><input id="i_nome" value="${e?esc(e.nome):''}" placeholder="Ex: Saquinho transparente, Caixa grande..."/>${iclear('i_nome')}</div>
@@ -2081,7 +2135,7 @@ function openGastoModal(item){
           <div><label>Valor ($)</label><input type="number" id="g_valor" value="${e?e.valor||'':''}" placeholder="0.00" step="0.01"/></div>
           <div><label>Data</label><input type="date" id="g_data" value="${e?e.data||'':''}"/></div>
         </div>
-        <div style="font-size:11px;color:var(--text2);margin-bottom:10px">💡 Custos fixos são compras únicas (etiquetadora, estantes, caixas de armazenamento, etc.). Para embalagens e materiais consumíveis, use a aba <b>Insumos</b>.</div>
+        <div style="font-size:11px;color:var(--text2);margin-bottom:10px">${ico('bulb')} Custos fixos são compras únicas (etiquetadora, estantes, caixas de armazenamento, etc.). Para embalagens e materiais consumíveis, use a aba <b>Insumos</b>.</div>
         <button class="btn btn-primary" style="width:100%;margin-top:4px" onclick="saveGasto('${e?e.id:''}')">Salvar</button>
       </div>
     </div>`;
@@ -2213,10 +2267,10 @@ function relBuildSold(){
 function renderRel(){
   const sold=relBuildSold();
   const tabs=[
-    {id:'performance', label:'📊 Performance'},
-    {id:'padroes',     label:'🎯 Padrões'},
-    {id:'tempo',       label:'📈 Tempo'},
-    {id:'returns',     label:'🔄 Returns'},
+    {id:'performance', label:ico('chart')+' Performance'},
+    {id:'padroes',     label:ico('target')+' Padrões'},
+    {id:'tempo',       label:ico('trend')+' Tempo'},
+    {id:'returns',     label:ico('back')+' Returns'},
   ];
   // Returns funciona mesmo sem vendas (mostra apenas itens retornáveis em estoque)
   if(sold.length===0 && relTab!=='returns'){
@@ -2250,7 +2304,7 @@ function relTopList(items, valFn, valFmt){
     <div class="t5row">
       <div class="t5n">${idx+1}</div>
       <div style="flex:1;min-width:0">
-        <div class="iname" style="font-size:13px">${it.nome}${it.sexo?` <span class="badge bg-${it.sexo==='F'?'pink':it.sexo==='M'?'teal':'gray'}" style="font-size:10px;margin-left:2px">${it.sexo}</span>`:''}</div>
+        <div class="iname" style="font-size:13px">${it.nome}${it.sexo?` <span class="sx">${it.sexo}</span>`:''}</div>
         <div class="isub">${locBadge(it.sku)}<span>${it.categoria||'—'}</span></div>
       </div>
       <div style="text-align:right;flex-shrink:0">
@@ -2280,10 +2334,10 @@ function relSummaryCard(cacheKey, title, subtitle, items, renderItem, footerLabe
           <div style="font-size:14px;font-weight:600;color:var(--text)">${title}</div>
           <div style="font-size:11px;color:var(--text2);margin-top:2px">${subtitle}</div>
         </div>
-        <span style="color:var(--text2);font-size:16px;flex-shrink:0">›</span>
+        <span style="color:var(--text2);font-size:16px;flex-shrink:0">${ico('chev')}</span>
       </div>
       <div style="margin-top:10px">${preview}</div>
-      ${items.length>3?`<div style="text-align:center;font-size:12px;color:var(--pink-600);font-weight:500;margin-top:8px;padding-top:8px;border-top:0.5px solid var(--border)">${footerLabel||`Ver todos os ${items.length}`} →</div>`:''}
+      ${items.length>3?`<div style="text-align:center;font-size:12px;color:var(--pink-600);font-weight:500;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">${footerLabel||`Ver todos os ${items.length}`} →</div>`:''}
     </div>`;
 }
 
@@ -2311,7 +2365,7 @@ function relRowItem(it, idx){
     <div class="t5row rel-row" onclick="cm();openItemDetail('${it.sku}')" style="cursor:pointer">
       <div class="t5n">${idx+1}</div>
       <div style="flex:1;min-width:0">
-        <div class="iname" style="font-size:13px">${it.nome}${it.sexo?` <span class="badge bg-${it.sexo==='F'?'pink':it.sexo==='M'?'teal':'gray'}" style="font-size:10px;margin-left:2px">${it.sexo}</span>`:''}</div>
+        <div class="iname" style="font-size:13px">${it.nome}${it.sexo?` <span class="sx">${it.sexo}</span>`:''}</div>
         <div class="isub">${locBadge(it.sku)}<span>${it.categoria||'—'}</span></div>
       </div>
       <div style="text-align:right;flex-shrink:0">
@@ -2325,7 +2379,7 @@ function relRowMargem(it, idx){
     <div class="t5row rel-row" onclick="cm();openItemDetail('${it.sku}')" style="cursor:pointer">
       <div class="t5n">${idx+1}</div>
       <div style="flex:1;min-width:0">
-        <div class="iname" style="font-size:13px">${it.nome}${it.sexo?` <span class="badge bg-${it.sexo==='F'?'pink':it.sexo==='M'?'teal':'gray'}" style="font-size:10px;margin-left:2px">${it.sexo}</span>`:''}</div>
+        <div class="iname" style="font-size:13px">${it.nome}${it.sexo?` <span class="sx">${it.sexo}</span>`:''}</div>
         <div class="isub">${locBadge(it.sku)}<span>${it.categoria||'—'}</span></div>
       </div>
       <div style="text-align:right;flex-shrink:0">
@@ -2339,7 +2393,7 @@ function relRowDias(it, idx, isRapido){
     <div class="t5row rel-row" onclick="cm();openItemDetail('${it.sku}')" style="cursor:pointer">
       <div class="t5n">${idx+1}</div>
       <div style="flex:1;min-width:0">
-        <div class="iname" style="font-size:13px">${it.nome}${it.sexo?` <span class="badge bg-${it.sexo==='F'?'pink':it.sexo==='M'?'teal':'gray'}" style="font-size:10px;margin-left:2px">${it.sexo}</span>`:''}</div>
+        <div class="iname" style="font-size:13px">${it.nome}${it.sexo?` <span class="sx">${it.sexo}</span>`:''}</div>
         <div class="isub">${locBadge(it.sku)}<span>${it.categoria||'—'}</span></div>
       </div>
       <div style="text-align:right;flex-shrink:0">
@@ -2353,7 +2407,7 @@ function relRowCount(it, idx){
     <div class="t5row rel-row" onclick="cm();openItemDetail('${it.sku}')" style="cursor:pointer">
       <div class="t5n">${idx+1}</div>
       <div style="flex:1;min-width:0">
-        <div class="iname" style="font-size:13px">${it.nome}${it.sexo?` <span class="badge bg-${it.sexo==='F'?'pink':it.sexo==='M'?'teal':'gray'}" style="font-size:10px;margin-left:2px">${it.sexo}</span>`:''}</div>
+        <div class="iname" style="font-size:13px">${it.nome}${it.sexo?` <span class="sx">${it.sexo}</span>`:''}</div>
         <div class="isub"><span>${it.categoria||'—'}</span></div>
       </div>
       <div style="text-align:right;flex-shrink:0">
@@ -2384,23 +2438,23 @@ function renderRelPerformance(sold){
   const maisVendidos=Object.values(porNome).filter(x=>x.count>1).sort((a,b)=>b.count-a.count);
 
   return `
-    ${maisVendidos.length>0?relSummaryCard('perf_mais_vendidos', '🔁 Itens que mais venderam', 'Mesmo nome aparecendo em múltiplas vendas',
+    ${maisVendidos.length>0?relSummaryCard('perf_mais_vendidos', ico('sync')+' Itens que mais venderam', 'Mesmo nome aparecendo em múltiplas vendas',
       maisVendidos, relRowCount, `Ver todos os ${maisVendidos.length}`
     ):''}
 
-    ${relSummaryCard('perf_lucro', '💰 Mais lucrativos', 'Por valor absoluto de lucro ($)',
+    ${relSummaryCard('perf_lucro', ico('money')+' Mais lucrativos', 'Por valor absoluto de lucro ($)',
       porLucro, relRowItem, `Ver todos os ${porLucro.length}`
     )}
 
-    ${relSummaryCard('perf_margem', '📈 Melhor margem (%)', 'Lucro relativo ao valor pago',
+    ${relSummaryCard('perf_margem', ico('trend')+' Melhor margem (%)', 'Lucro relativo ao valor pago',
       porMargem, relRowMargem, `Ver todos os ${porMargem.length}`
     )}
 
-    ${maisRapido.length>0?relSummaryCard('perf_rapido', '⚡ Venderam mais rápido', 'Menos tempo entre compra e venda · últimos 3 meses',
+    ${maisRapido.length>0?relSummaryCard('perf_rapido', ico('bolt')+' Venderam mais rápido', 'Menos tempo entre compra e venda · últimos 3 meses',
       maisRapido, (it,idx)=>relRowDias(it,idx,true), `Ver todos os ${maisRapido.length}`
     ):''}
 
-    ${maisDemorou.length>0?relSummaryCard('perf_lento', '🐌 Mais tempo parados', 'Tempo entre compra e venda',
+    ${maisDemorou.length>0?relSummaryCard('perf_lento', ico('clock')+' Mais tempo parados', 'Tempo entre compra e venda',
       maisDemorou, (it,idx)=>relRowDias(it,idx,false), `Ver todos os ${maisDemorou.length}`
     ):''}
   `;
@@ -2494,23 +2548,23 @@ function renderRelPadroes(sold){
   const porEstado=relGroupBy(sold, s=>s.estado);
 
   return `
-    ${relCard('🏷️ Por categoria', 'Tap em uma barra pra ver os itens · ordenado por receita',
+    ${relCard(ico('tag')+' Por categoria', 'Tap em uma barra pra ver os itens · ordenado por receita',
       relRenderGroupClickable(porCat,'receita','var(--pink-600)','pad_cat')
     )}
 
-    ${relCard('👤 Por sexo da roupa', 'F · M · U · Sem sexo',
+    ${relCard(ico('person')+' Por sexo da roupa', 'F · M · U · Sem sexo',
       relRenderGroupClickable(porSexo,'count','var(--teal-600)','pad_sexo')
     )}
 
-    ${relCard('🛒 Por plataforma', 'Quanto vendeu em cada plataforma · escolha o mês ou ano',
+    ${relCard(ico('cart')+' Por plataforma', 'Quanto vendeu em cada plataforma · escolha o mês ou ano',
       platSelect+relRenderGroupClickable(porPlat,'receita','var(--pink-600)','pad_plat')
     )}
 
-    ${relCard('📍 Por local de compra', 'Onde você compra mais barato e revende melhor',
+    ${relCard(ico('pin')+' Por local de compra', 'Onde você compra mais barato e revende melhor',
       relRenderGroupClickable(porLocal,'lucro','var(--teal-600)','pad_local')
     )}
 
-    ${relCard('⭐ Por estado da peça', 'Novo / Usado / Razoável',
+    ${relCard(ico('star')+' Por estado da peça', 'Novo / Usado / Razoável',
       relRenderGroupClickable(porEstado,'receita','var(--amber-400)','pad_estado')
     )}
   `;
@@ -2530,7 +2584,7 @@ function renderRelReturns(){
   if(retornaveis.length===0){
     return `
       <div class="card" style="padding:24px 14px;text-align:center">
-        <div style="font-size:32px;margin-bottom:8px">🔄</div>
+        <div class="vazio">${ico('back',36)}</div>
         <div style="font-size:14px;font-weight:600;margin-bottom:4px">Nenhum item retornável em estoque</div>
         <div style="font-size:12px;color:var(--text2)">Marque um item como "Retornável" no inventário quando comprar peças que podem ser devolvidas à loja.</div>
       </div>`;
@@ -2542,18 +2596,18 @@ function renderRelReturns(){
     const nivel = urgente ? 'coral' : i.dias>=15 ? 'amber' : 'gray';
     const borderCor = urgente ? 'var(--coral-400)' : i.dias>=15 ? 'var(--amber-400)' : 'var(--border)';
     const statusBadge = i.sv==='Ativo'
-      ? `<span class="badge bg-amber" style="font-size:10px">Listado</span>`
-      : `<span class="badge bg-teal" style="font-size:10px">Em Estoque</span>`;
+      ? etq('lis','Listado')
+      : etq('est','Em Estoque');
     return `
       <div class="card rel-row" onclick="cm();openItemDetail('${i.sku}')" style="cursor:pointer;padding:12px;margin-bottom:8px;border-left:3px solid ${borderCor}">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
           <div style="flex:1;min-width:0">
-            <div class="iname" style="font-size:13.5px;margin-bottom:5px">${i.nome}${i.sexo?` <span class="badge bg-${i.sexo==='F'?'pink':i.sexo==='M'?'teal':'gray'}" style="font-size:10px;margin-left:2px">${i.sexo}</span>`:''}</div>
-            <div class="isub">${locBadge(i.sku)}<span style="font-weight:500;color:var(--purple-800)">🛍️ ${i.localCompra||'—'}</span>${statusBadge}</div>
+            <div class="iname" style="font-size:13.5px;margin-bottom:5px">${i.nome}${i.sexo?` <span class="sx">${i.sexo}</span>`:''}</div>
+            <div class="isub">${locBadge(i.sku)}<span class="loc plat">${ico('bag',14)}${i.localCompra||'—'}</span>${statusBadge}</div>
           </div>
           <span class="badge bg-${nivel}" style="flex-shrink:0;font-weight:600">${i.dias} ${i.dias===1?'dia':'dias'}</span>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:0.5px solid rgba(0,0,0,.06)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">
           <span style="font-size:11px;color:var(--text2)">Pago ${fm(i.valorPago)}</span>
           <span style="font-size:11px;color:var(--pink-600);font-weight:500">Ver detalhes ›</span>
         </div>
@@ -2564,7 +2618,7 @@ function renderRelReturns(){
     ${urgentes.length>0?`
     <div style="margin-bottom:18px">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px;padding:0 2px">
-        <span style="font-size:16px">⚠️</span>
+        <span style="display:flex;color:var(--coral-800)">${ico('alert',18)}</span>
         <div style="font-size:14px;font-weight:600;color:var(--coral-800)">Devolver agora — ${urgentes.length} ${urgentes.length===1?'item':'itens'}</div>
       </div>
       <div style="font-size:11px;color:var(--text2);margin-bottom:10px;padding:0 2px">≥20 dias em estoque sem vender · prazo de retorno provavelmente vencendo</div>
@@ -2574,7 +2628,7 @@ function renderRelReturns(){
 
     ${naoUrgentes.length>0?`
     <div style="margin-bottom:18px">
-      <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:2px;padding:0 2px">🔄 Retornáveis em monitoramento</div>
+      <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:2px;padding:0 2px">${ico('back')} Retornáveis em monitoramento</div>
       <div style="font-size:11px;color:var(--text2);margin-bottom:10px;padding:0 2px">Itens retornáveis ainda dentro do prazo · fique de olho</div>
       ${naoUrgentes.map(i=>rowRet(i)).join('')}
     </div>
@@ -2664,13 +2718,13 @@ function renderRelTempo(sold){
   function rowEstoque(i, idx){
     const c=corDias(i.diasEstoque);
     const statusBadge = i.sv==='Ativo'
-      ? `<span class="badge bg-amber" style="font-size:10px">Listado</span>`
-      : `<span class="badge bg-teal" style="font-size:10px">Em Estoque</span>`;
+      ? etq('lis','Listado')
+      : etq('est','Em Estoque');
     return `
       <div class="t5row rel-row" onclick="cm();openItemDetail('${i.sku}')" style="cursor:pointer">
         ${idx!=null?`<div class="t5n">${idx+1}</div>`:''}
         <div style="flex:1;min-width:0">
-          <div class="iname" style="font-size:13px">${i.nome}${i.sexo?` <span class="badge bg-${i.sexo==='F'?'pink':i.sexo==='M'?'teal':'gray'}" style="font-size:10px;margin-left:2px">${i.sexo}</span>`:''} ${retBadge(i.sku,{small:true})}</div>
+          <div class="iname" style="font-size:13px">${i.nome}${i.sexo?` <span class="sx">${i.sexo}</span>`:''} ${retBadge(i.sku,{small:true})}</div>
           <div class="isub">${locBadge(i.sku)}<span>${i.categoria||'—'}</span>${statusBadge}</div>
         </div>
         <div style="text-align:right;flex-shrink:0">
@@ -2768,7 +2822,7 @@ function renderRelTempo(sold){
       return `
         <div class="vbar-col ${isMax?'champ':''}" ${clickable?`onclick="openRelList('${cacheKeyPrefix}_${i}')"`:''}>
           ${m.count>0?`<div class="vbar-val"><div class="n">${m.count}</div><div class="v">${fmCompact(m.receita)}</div></div>`:''}
-          <div class="vbar-bar" style="height:${pct}%;background:${isMax?'var(--teal-600)':'var(--pink-400)'}"></div>
+          <div class="vbar-bar" style="height:${pct}%;background:${isMax?'var(--teal-600)':'var(--sage)'}"></div>
           <div class="vbar-lbl ${isMax?'champ':''}">${m.label}</div>
         </div>`;
     }).join('');
@@ -2777,8 +2831,8 @@ function renderRelTempo(sold){
   // Chips pra trocar entre ver quantidade de vendas ou valor somado
   function metricToggle(varName, current){
     return `<div class="frow" style="margin-bottom:12px;gap:6px">
-      <button class="chip ${current==='count'?'active':''}" onclick="${varName}='count';render()">🔢 Quantidade</button>
-      <button class="chip ${current==='receita'?'active':''}" onclick="${varName}='receita';render()">💰 Valor</button>
+      <button class="chip ${current==='count'?'active':''}" onclick="${varName}='count';render()">${ico('hash')}Quantidade</button>
+      <button class="chip ${current==='receita'?'active':''}" onclick="${varName}='receita';render()">${ico('money')}Valor</button>
     </div>`;
   }
 
@@ -2807,7 +2861,7 @@ function renderRelTempo(sold){
   }
 
   return `
-    ${relCard('🔍 Buscar item no estoque',
+    ${relCard(ico('search')+' Buscar item no estoque',
       'Pesquise por nome, localização, categoria ou local pra ver há quanto tempo está parado',
       `<div class="sbar" style="margin-bottom:${buscaResultados.length>0||qBusca?'10px':'0'}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
@@ -2822,50 +2876,50 @@ function renderRelTempo(sold){
       }`
     )}
 
-    ${relCard('📦 Top 5 mais tempo em estoque',
+    ${relCard(ico('box')+' Top 5 mais tempo em estoque',
       emEstoque.length>0?`Itens não vendidos parados há mais tempo · candidatos a promoção`:'',
       top5Encalhados.length>0
         ? top5Encalhados.map((i,idx)=>rowEstoque(i,idx)).join('')
         : '<div class="empty" style="padding:8px 0">Nenhum item em estoque</div>'
     )}
 
-    ${relCard('🌞 Sazonalidade (todos os anos juntos)',
+    ${relCard(ico('sun')+' Sazonalidade (todos os anos juntos)',
       `Mês historicamente mais forte: <b>${champion.count>0?champion.labelFull:'—'}</b> · ${relMetricMes==='count'?`${champion.count} vendas`:fm(champion.receita)}`,
       metricToggle('relMetricMes', relMetricMes) + relBarChart(porMes, relMetricMes, 'temp_sazon')
     )}
 
-    ${relCard('📅 Últimos 12 meses', 'Tap em uma barra pra ver as vendas daquele mês',
+    ${relCard(ico('cal')+' Últimos 12 meses', 'Tap em uma barra pra ver as vendas daquele mês',
       u12.map((m,i)=>tempoBarra(
         m, maxRec12, `temp_u12_${i}`, m.labelFull,
         'var(--pink-600)'
       )).join('')
     )}
 
-    ${relCard('📆 Melhor dia da semana',
+    ${relCard(ico('cal')+' Melhor dia da semana',
       `Historicamente mais forte: <b>${championSemana.count>0?championSemana.labelFull:'—'}</b> · ${relMetricSemana==='count'?`${championSemana.count} vendas`:fm(championSemana.receita)}`,
       metricToggle('relMetricSemana', relMetricSemana) + relBarChart(porSemana, relMetricSemana, 'temp_semana')
     )}
 
-    ${relCard('🏆 Melhores dias de venda', 'As datas exatas com maior receita — tap pra ver o que vendeu',
+    ${relCard(ico('cup')+' Melhores dias de venda', 'As datas exatas com maior receita — tap pra ver o que vendeu',
       topDias.length>0
         ? topDias.map((it,idx)=>relRowPeriodo(it,idx,'temp_dia')).join('')
         : '<div class="empty" style="padding:8px 0">Sem dados</div>'
     )}
 
-    ${relCard('🗓️ Melhores dias do mês', 'Somando o mesmo número de dia em todos os meses/anos — ajuda a ver se vende mais perto de pagamento, início do mês etc.',
+    ${relCard(ico('cal')+' Melhores dias do mês', 'Somando o mesmo número de dia em todos os meses/anos — ajuda a ver se vende mais perto de pagamento, início do mês etc.',
       topDiasMes.length>0
         ? topDiasMes.map((it,idx)=>relRowPeriodo(it,idx,'temp_diames')).join('')
         : '<div class="empty" style="padding:8px 0">Sem dados</div>'
     )}
 
-    ${datasVenda.length>0?relCard('📬 Ritmo de vendas', 'Pra saber se o ritmo caiu',
+    ${datasVenda.length>0?relCard(ico('mail')+' Ritmo de vendas', 'Pra saber se o ritmo caiu',
       `<div class="mgrid">
         <div class="metric"><div class="mlbl">Dias desde a última venda</div><div class="mval" style="color:${diasDesdeUltima>maiorIntervalo?'var(--coral-400)':'var(--text)'}">${diasDesdeUltima}</div></div>
         <div class="metric"><div class="mlbl">Maior pausa já vista</div><div class="mval">${maiorIntervalo} ${maiorIntervalo===1?'dia':'dias'}</div></div>
       </div>`
     ):''}
 
-    ${comDias.length>0?relCard('⏱️ Velocidade de giro do estoque',
+    ${comDias.length>0?relCard(ico('clock')+' Velocidade de giro do estoque',
       'Tempo entre comprar e vender',
       `<div class="mgrid">
         <div class="metric"><div class="mlbl">Média</div><div class="mval">${mediaDias.toFixed(0)} dias</div></div>
@@ -2897,7 +2951,7 @@ function renderCfg(){
       <p class="stitle">Conta</p>
       <p style="font-size:13px;color:var(--text2);margin-bottom:10px;overflow-wrap:anywhere">${esc(AUTH?.email)}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-sm" onclick="syncFromSupabase()">↻ Sincronizar agora</button>
+        <button class="btn btn-sm" onclick="syncFromSupabase()">${ico('sync')}Sincronizar agora</button>
         <button class="btn btn-sm" onclick="openSenhaModal()">Trocar a senha</button>
         <button class="btn btn-sm btn-danger" onclick="doLogout()">Sair</button>
       </div>
@@ -2979,7 +3033,7 @@ function renderLotes(){
   const lotes=lotesOrdenados();
   if(!lotes.length) return `
     <div class="card" style="padding:24px 14px;text-align:center">
-      <div style="font-size:32px;margin-bottom:8px">📦</div>
+      <div class="vazio">${ico('box',36)}</div>
       <div style="font-weight:500;margin-bottom:6px">Nenhum lote ainda</div>
       <div style="font-size:13px;color:var(--text2);margin-bottom:14px">Comprou várias peças de uma vez? Crie um lote com o valor total e a quantidade — o custo de cada peça é calculado sozinho. Se alguma tiver defeito, o custo das outras não muda.</div>
       <button class="btn btn-primary" onclick="openLoteModal()">+ Novo lote</button>
@@ -2998,12 +3052,12 @@ function renderLotes(){
     return `<div class="card" style="padding:14px;margin-bottom:12px">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
         <div style="min-width:0">
-          <div style="font-weight:600;font-size:15px">📦 ${esc(loteNome(l))}</div>
+          <div style="font-weight:600;font-size:15px">${ico('box')} ${esc(loteNome(l))}</div>
           <div class="isub" style="margin-top:2px"><span>${esc(l.localCompra||'—')}</span><span>${l.dataCompra||'—'}</span></div>
         </div>
-        <div style="display:flex;gap:4px;flex-shrink:0">
-          <button class="btn btn-sm" onclick="openLoteModal('${l.id}')" style="padding:4px 8px">✏️</button>
-          <button class="btn btn-sm btn-danger" onclick="delLote('${l.id}')" style="padding:4px 8px">🗑</button>
+        <div class="acts">
+          <button class="btn ibtn" onclick="openLoteModal('${l.id}')" aria-label="Editar">${ico('pencil',19)}</button>
+          <button class="btn ibtn btn-danger" onclick="delLote('${l.id}')" aria-label="Excluir">${ico('trash',19)}</button>
         </div>
       </div>
       <div class="mgrid" style="margin:12px 0 10px">
@@ -3018,7 +3072,7 @@ function renderLotes(){
       </div>
       <div style="height:6px;background:var(--bg2);border-radius:3px;overflow:hidden;margin-bottom:10px"><div style="height:100%;width:${pctRec}%;background:var(--coral-400)"></div></div>
       <div style="font-size:12px;color:var(--text2);margin-bottom:10px">
-        ${faltam>0?`Faltam ${faltam} pra lançar`:faltam<0?`<span class="neg">${-faltam} lançada${-faltam>1?'s':''} a mais que o lote</span>`:'Todas lançadas ✅'}
+        ${faltam>0?`Faltam ${faltam} pra lançar`:faltam<0?`<span class="neg">${-faltam} lançada${-faltam>1?'s':''} a mais que o lote</span>`:'Todas lançadas'}
       </div>
       <button class="btn btn-primary btn-sm" style="width:100%" onclick="openInvModal(null,'${l.id}')">+ Lançar peça</button>
     </div>`;
@@ -3130,7 +3184,7 @@ function openInvModal(item, loteIdIni){
         <label>Lote de compra</label>
         <select id="f_lote" onchange="onInvLote()">
           <option value="">— Sem lote (valor digitado)</option>
-          ${loteOpts.map(l=>`<option value="${l.id}" ${l.id===loteSel?'selected':''}>📦 ${esc(loteNome(l))} · ${fm(loteCusto(l))}/peça · ${loteItens(l.id).length}/${loteEfetivas(l)}</option>`).join('')}
+          ${loteOpts.map(l=>`<option value="${l.id}" ${l.id===loteSel?'selected':''}>${esc(loteNome(l))} · ${fm(loteCusto(l))}/peça · ${loteItens(l.id).length}/${loteEfetivas(l)}</option>`).join('')}
         </select>`:''}
         <label>Nome do item</label>
         <div class="ifield"><input id="f_nome" value="${e?esc(e.nome):''}" placeholder="Ex: Blusa jeans"/>${iclear('f_nome')}</div>
@@ -3154,7 +3208,7 @@ function openInvModal(item, loteIdIni){
         <div class="ifield"><input id="f_localizacao" value="${e?esc(e.localizacao):''}" placeholder="Ex: Caixa 1, Prateleira A, Sacola azul..."/>${iclear('f_localizacao')}</div>
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 12px;background:var(--bg2);border-radius:8px;margin-top:8px;border:1px solid var(--border)">
           <input type="checkbox" id="f_retornavel" ${e&&e.retornavel?'checked':''} style="width:18px;height:18px;cursor:pointer;accent-color:var(--coral-400)"/>
-          <span style="font-weight:500">🔄 Item retornável</span>
+          <span style="font-weight:500">${ico('back')} Item retornável</span>
           <span style="color:var(--text2);font-weight:400;font-size:12px">(pode devolver na loja se não vender)</span>
         </label>
         <button class="btn btn-primary" style="width:100%;margin-top:12px" onclick="saveInv('${e?e.sku:''}')">Salvar</button>
@@ -3251,7 +3305,7 @@ function openLstModal(item){
           <div id="l_embs_list"></div>
           <button type="button" class="btn btn-sm" style="width:100%;margin-bottom:10px" onclick="addEmbRow()">+ Adicionar embalagem</button>
           <div id="l_emb_total" style="font-size:12px;color:var(--text2);margin-top:-4px;margin-bottom:10px"></div>
-          <label>📦 Código de rastreio</label>
+          <label>Código de rastreio</label>
           <div class="ifield" style="margin-bottom:10px"><input type="text" id="l_track" value="${e?esc(e.trackingCode):''}" placeholder="Ex: 9400111899223456789012" style="margin-bottom:0"/>${iclear('l_track')}</div>
           <div style="font-size:11px;color:var(--text2);margin-top:-6px;margin-bottom:10px">USPS, UPS, FedEx ou DHL — detecta automaticamente</div>
         </div>
@@ -3289,7 +3343,7 @@ function renderEmbRows(){
       <div style="width:64px;flex-shrink:0">
         <input type="number" min="1" step="1" value="${emb.qtd||1}" placeholder="qtd" onchange="updateEmbRow(${idx},'qtd',this.value)" style="text-align:center"/>
       </div>
-      <button type="button" class="btn btn-sm btn-danger" onclick="removeEmbRow(${idx})" style="padding:7px 10px;flex-shrink:0">✕</button>
+      <button type="button" class="btn btn-sm btn-danger" onclick="removeEmbRow(${idx})" style="padding:9px 10px;margin-bottom:10px;flex-shrink:0" aria-label="Remover">${ico('x',15)}</button>
     </div>`;
   }).join('');
   // Total
@@ -3421,10 +3475,10 @@ async function saveLst(editId){
   cm(); render();
   res=await res;
   const nomeLst=inv?inv.nome:sku;
-  if(status==='Vendido') avisar(res,`"${nomeLst}" marcado como vendido! 🎉`);
+  if(status==='Vendido') avisar(res,`"${nomeLst}" marcado como vendido!`);
   else if(editId) avisar(res,`Anúncio de "${nomeLst}" atualizado`);
   else avisar(res,`"${nomeLst}" adicionado à listagem`);
-  if(baixos.length) setTimeout(()=>toast(`⚠️ Estoque baixo: ${baixos.join(' · ')}`,'warn',5000),400);
+  if(baixos.length) setTimeout(()=>toast(`Estoque baixo: ${baixos.join(' · ')}`,'warn',5000),400);
 }
 // ── ITEM DETAIL MODAL ─────────────────────────────────────
 function openItemDetail(sku){
@@ -3453,10 +3507,10 @@ function openItemDetail(sku){
   // Embalagens
   const embs = lst ? lstEmbalagens(lst) : [];
   const sexoLabel = inv.sexo==='F'?'F · Feminino':inv.sexo==='M'?'M · Masculino':inv.sexo==='U'?'U · Unissex':'—';
-  const sexoBadge = inv.sexo?`<span class="badge bg-${inv.sexo==='F'?'pink':inv.sexo==='M'?'teal':'gray'}" style="font-size:10px;margin-left:6px">${inv.sexo}</span>`:'';
+  const sexoBadge = inv.sexo?`<span class="sx">${inv.sexo}</span>`:'';
 
   const row = (label, value, color)=>`
-    <div style="display:flex;justify-content:space-between;padding:8px 2px;border-bottom:0.5px solid var(--border);font-size:13px">
+    <div style="display:flex;justify-content:space-between;padding:8px 2px;border-bottom:1px solid var(--border);font-size:13px">
       <span style="color:var(--text2)">${label}</span>
       <span style="color:${color||'var(--text)'};font-weight:500;text-align:right">${value}</span>
     </div>`;
@@ -3477,7 +3531,7 @@ function openItemDetail(sku){
         ${isRetUrgente(inv)?`
         <div class="card" style="padding:12px 14px;margin-bottom:12px;background:var(--coral-50);border-color:var(--coral-100)">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
-            <span style="font-size:18px">⚠️</span>
+            <span style="display:flex;color:var(--coral-800)">${ico('alert',18)}</span>
             <div style="font-size:13px;font-weight:600;color:var(--coral-800)">Item retornável vencido</div>
           </div>
           <div style="font-size:12px;color:var(--coral-800);line-height:1.4">
@@ -3494,7 +3548,7 @@ function openItemDetail(sku){
         </div>
         `:''}
 
-        <p class="stitle" style="margin-top:0">📦 Compra</p>
+        <p class="stitle" style="margin-top:0">Compra</p>
         <div class="card" style="padding:6px 14px;margin-bottom:12px">
           ${row('Categoria', inv.categoria||'—')}
           ${row('Sexo', sexoLabel)}
@@ -3507,7 +3561,7 @@ function openItemDetail(sku){
         </div>
 
         ${lst?`
-        <p class="stitle">💰 Venda</p>
+        <p class="stitle">Venda</p>
         <div class="card" style="padding:6px 14px;margin-bottom:12px">
           ${row('Data da venda', lst.dataVenda||'—')}
           ${row('Plataforma', lst.plataforma||'—')}
@@ -3516,7 +3570,7 @@ function openItemDetail(sku){
           ${row('Em estoque', dias)}
         </div>
         `:ativos.length?`
-        <p class="stitle">📋 Anúncios ativos</p>
+        <p class="stitle">Anúncios ativos</p>
         <div class="card" style="padding:6px 14px;margin-bottom:12px">
           ${ativos.map(a=>`
             ${row(a.plataforma||'—', fm(parseFloat(a.valorAlterado)||parseFloat(a.valorListado)||0))}
@@ -3528,7 +3582,7 @@ function openItemDetail(sku){
         `}
 
         ${embs.length>0?`
-        <p class="stitle">📥 Embalagens usadas</p>
+        <p class="stitle">Embalagens usadas</p>
         <div class="card" style="padding:6px 14px;margin-bottom:12px">
           ${embs.map(e=>{
             const ins=S.insumos.find(i=>i.id===e.insumoId);
@@ -3541,8 +3595,8 @@ function openItemDetail(sku){
         `:''}
 
         <div style="display:flex;gap:8px;margin-top:10px">
-          <button class="btn" style="flex:1" onclick="cm();openInvModalObj(${esc(JSON.stringify(inv))})">✏️ Editar item</button>
-          ${lst?`<button class="btn" style="flex:1" onclick="cm();openLstModalObj(${esc(JSON.stringify(lst))})">✏️ Editar venda</button>`:''}
+          <button class="btn" style="flex:1" onclick="cm();openInvModalObj(${esc(JSON.stringify(inv))})">${ico('pencil')}Editar item</button>
+          ${lst?`<button class="btn" style="flex:1" onclick="cm();openLstModalObj(${esc(JSON.stringify(lst))})">${ico('pencil')}Editar venda</button>`:''}
         </div>
       </div>
     </div>`;
