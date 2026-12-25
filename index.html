@@ -358,9 +358,20 @@ document.addEventListener('touchend', function(e){
   if(now-lastTouchEnd<=350){ e.preventDefault(); }
   lastTouchEnd=now;
 }, {passive:false});
+// Tela que cabe inteira não se mexe: sem isto o iPhone deixa puxar e solta o topo (efeito elástico).
+// Janela aberta e faixas que rolam por dentro (filtros) continuam rolando
+document.addEventListener('touchmove', function(e){
+  if(!e.cancelable||e.touches.length>1||document.body.classList.contains('modal-open')) return;
+  if(document.documentElement.scrollHeight>window.innerHeight+1) return;
+  for(let el=e.target;el&&el!==document.body;el=el.parentElement){
+    const o=getComputedStyle(el);
+    if((/auto|scroll/.test(o.overflowX)&&el.scrollWidth>el.clientWidth)||(/auto|scroll/.test(o.overflowY)&&el.scrollHeight>el.clientHeight)) return;
+  }
+  e.preventDefault();
+}, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '65';
+const APP_VERSION = '66';
 const APP_VERSION_DATE = '2026-12-25';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
