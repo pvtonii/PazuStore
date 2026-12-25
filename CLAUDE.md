@@ -106,4 +106,4 @@ Sem build, sem `npm install`, sem servidor necessário.
 
 ## Versão atual
 
-`APP_VERSION = '63'` (definido no JS, exibido em Configurações)
+`APP_VERSION = '64'` (definido no JS, exibido em Configurações)

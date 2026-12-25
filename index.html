@@ -188,12 +188,8 @@ label{font-size:12px;color:var(--text2);display:block;margin-bottom:3px;}
 .metric{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:12px;}
 .metric.hero{background:var(--pink-50);border-color:var(--pink-50);}
 .metric.hero .mlbl,.metric.hero .msub{color:var(--pink-800);}
-/* Resumo do Dashboard: laranja = custo fixo, amarelo = insumo e embalagem */
-.metric.fixo{background:var(--coral-50);border-color:var(--coral-50);}
-.metric.fixo .mlbl{color:var(--coral-800);}
-.metric.fixo .mval{color:var(--coral-400);}
-.metric.insumo{background:var(--amber-50);border-color:var(--amber-50);}
-.metric.insumo .mlbl,.metric.insumo .mval{color:var(--amber-800);}
+/* Resumo do Dashboard: custos (fixos, insumos, embalagens) com o número em laranja */
+.metric.custo .mval{color:var(--coral-400);}
 .card .metric,.modal .metric{background:var(--bg2);border-color:var(--bg2);border-radius:10px;}
 .mlbl{font-size:12px;color:var(--text2);margin-bottom:4px;}
 .mval{font-size:21px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text);}
@@ -360,7 +356,7 @@ document.addEventListener('touchend', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '63';
+const APP_VERSION = '64';
 const APP_VERSION_DATE = '2026-12-25';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
@@ -1243,9 +1239,9 @@ function renderDash(){
       <div class="metric hero"><div class="mlbl">Lucro total</div><div class="mval ${lucroTotal>=0?'pos':'neg'}">${fm(lucroTotal)}</div><div class="msub">Já descontando embalagens</div></div>
       <div class="metric hero"><div class="mlbl">Lucro real</div><div class="mval ${lucroReal>=0?'pos':'neg'}">${fm(lucroReal)}</div><div class="msub">Arrecadado − investido total</div></div>
       <div class="metric"><div class="mlbl">Total arrecadado</div><div class="mval">${fm(totalVV)}</div></div>
-      <div class="metric fixo"><div class="mlbl">Custos fixos</div><div class="mval">${fm(totalFixos)}</div></div>
-      <div class="metric insumo"><div class="mlbl">Insumos</div><div class="mval">${fm(totalInsumos)}</div></div>
-      <div class="metric insumo"><div class="mlbl">Custo embalagens</div><div class="mval">${fm(totalEmb)}</div></div>
+      <div class="metric custo"><div class="mlbl">Custos fixos</div><div class="mval">${fm(totalFixos)}</div></div>
+      <div class="metric custo"><div class="mlbl">Insumos</div><div class="mval">${fm(totalInsumos)}</div></div>
+      <div class="metric custo"><div class="mlbl">Custo embalagens</div><div class="mval">${fm(totalEmb)}</div></div>
       <div class="metric"><div class="mlbl">Margem média</div><div class="mval">${mg.toFixed(1)}%</div></div>
     </div>
     <div class="metric" style="margin-bottom:14px">
