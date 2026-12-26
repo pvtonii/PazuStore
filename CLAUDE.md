@@ -61,7 +61,8 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 
 ## Funcionalidades principais
 
-- **Dashboard**: métricas financeiras, estimativa por plataforma, top 5 lucrativos, relatório semanal/mensal
+- **Dashboard**: abre no ano corrente; o seletor troca de ano ou vai para Lifetime (tudo desde o início: métricas, estimativa, top 5, relatório semanal/mensal)
+- **Página do ano** (`renderAno`/`contaAno`, para o imposto de renda): tudo calculado pelas datas, nada gravado. O custo da peça entra no ano da VENDA; gastos, no ano da data deles; peça não vendida passa para o ano seguinte. Tem que fechar sempre: veio + comprado − vendido = fica
 - **Inventário**: CRUD de itens comprados, filtros por status/categoria/sexo, ordenação, badge de retornável
 - **Listagem**: anúncios em eBay/Marketplace/Depop/Vinted, rastreio de envio (USPS/UPS/FedEx/DHL)
 - **Lotes** (menu Mais): compra de N peças por um valor total; custo por peça fixo (total ÷ qtd), peça não lançada (defeito/uso próprio) só deixa o lote incompleto. Editar o lote regrava `valorPago` das peças via PATCH. No Dashboard, o lote entra no custo de mercadoria pelo valorTotal inteiro desde a criação
@@ -108,4 +109,4 @@ Sem build, sem `npm install`, sem servidor necessário.
 
 ## Versão atual
 
-`APP_VERSION = '67'` (definido no JS, exibido em Configurações)
+`APP_VERSION = '68'` (definido no JS, exibido em Configurações)
