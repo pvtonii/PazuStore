@@ -166,14 +166,11 @@ label{font-size:12px;color:var(--text2);display:block;margin-bottom:3px;}
 .plat,.loc.plat{font-weight:600;color:var(--text);}
 .ic{flex-shrink:0;vertical-align:-.18em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
 .vazio{color:var(--sage);margin-bottom:8px;}
-/* Dashboard: ano (toque abre a lista de anos) | Lifetime */
+/* Dashboard: ano corrente | Lifetime */
 .seg{display:flex;gap:4px;padding:4px;margin-bottom:14px;border-radius:16px;background:var(--gray-100);}
-.segb{flex:1;position:relative;display:flex;align-items:center;justify-content:center;gap:6px;height:44px;border:none;border-radius:12px;background:transparent;color:var(--text2);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;}
+.segb{flex:1;height:44px;border:none;border-radius:12px;background:transparent;color:var(--text2);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;}
 .segb:active{color:var(--text);}
 .segb.on{background:var(--pink-400);color:#fff;}
-.segb:focus-within{outline:2px solid var(--sage);outline-offset:2px;}
-.segb select{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;font-size:16px;cursor:pointer;}
-.segb .ic{transform:rotate(90deg);}
 /* Linhas de conta das páginas por ano */
 .conta{padding:0 14px;margin-bottom:16px;}
 .ln{display:flex;align-items:center;gap:8px;min-height:52px;padding:8px 14px;margin:0 -14px;position:relative;}
@@ -186,6 +183,15 @@ label{font-size:12px;color:var(--text2);display:block;margin-bottom:3px;}
 .ln.toca{cursor:pointer;}
 .ln.toca:active{background:var(--pink-50);}
 .ln.tot .l,.ln.tot .v{font-size:16px;font-weight:700;}
+/* Quadrinho que abre a lista do que está somado nele */
+.metric.toca{cursor:pointer;position:relative;}
+.metric.toca .ic{position:absolute;top:12px;right:9px;color:var(--gray-400);}
+.metric.toca:active{background:var(--pink-50);}
+.metric.toca .mlbl{padding-right:14px;}
+.volta{display:inline-flex;align-items:center;gap:6px;height:44px;margin:-10px 0 4px -6px;padding:0 12px 0 0;border:none;background:none;font-family:inherit;font-size:14px;font-weight:600;color:var(--pink-800);cursor:pointer;}
+.volta:active{color:var(--text2);}
+.volta .ic{transform:rotate(180deg);}
+.nota{font-size:13px;color:var(--text2);text-align:center;padding:4px 0;}
 /* Avisos do topo do Dashboard */
 .aviso{display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 12px;border-radius:14px;margin-bottom:10px;font-size:14px;font-weight:600;cursor:pointer;}
 .aviso>span{flex:1;min-width:0;}
@@ -397,7 +403,7 @@ document.addEventListener('touchmove', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '68';
+const APP_VERSION = '69';
 const APP_VERSION_DATE = '2026-12-25';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
@@ -420,8 +426,8 @@ let tab='dashboard', invF='Todos', lstF='Todos', invQ='', lstQ='', invStatus='To
 try{ const s=localStorage.getItem(LS); if(s) S=JSON.parse(s); }catch(e){}
 if(!Array.isArray(S.lotes)) S.lotes=[];
 let ultimoLote='';
-// Dashboard: 'ano' ou 'life'. dashAno null = o ano corrente, então a virada acontece sozinha
-let dashPer='ano', dashAno=null;
+// Dashboard: 'ano' (sempre o corrente) ou 'life'. anoAberto: ano escolhido em Anos anteriores (null = a lista)
+let dashPer='ano', anoAberto=null;
 function saveL(){ try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){} }
 
 // ── ÍCONES ────────────────────────────────────────────────
@@ -1130,10 +1136,11 @@ function getSV(sku){
 // ── NAV ────────────────────────────────────────────────────
 function go(t){
   closeMaisDrawer();
+  if(t==='anos') anoAberto=null;
   tab=t;
   // "Mais" tab: ativa quando estamos em gastos, relatorios ou config (filhos do drawer)
   document.querySelectorAll('.tab').forEach(el=>{
-    const inMais=['gastos','lotes','relatorios','calendario','config'].includes(t);
+    const inMais=['gastos','lotes','relatorios','calendario','anos','config'].includes(t);
     if(el.dataset.tab==='mais') el.classList.toggle('active', inMais);
     else el.classList.toggle('active', el.dataset.tab===t);
   });
@@ -1154,6 +1161,8 @@ function openMaisDrawer(){
       ${item('relatorios','Relatórios','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-5"/></svg>')}
       <div class="drawer-sep"></div>
       ${item('calendario','Calendário','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>')}
+      <div class="drawer-sep"></div>
+      ${item('anos','Anos anteriores','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8v12h16V8"/><rect x="2.5" y="3.5" width="19" height="4.5" rx="1"/><path d="M9.5 12h5"/></svg>')}
       <div class="drawer-sep"></div>
       ${item('config','Configurações','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M16.24 7.76a6 6 0 0 1 0 8.49M4.93 4.93a10 10 0 0 0 0 14.14M7.76 7.76a6 6 0 0 0 0 8.49"/></svg>')}
     </div>`;
@@ -1223,6 +1232,7 @@ function desenhar(){
   else if(tab==='calendario') c.innerHTML=renderCal();
   else if(tab==='lotes') c.innerHTML=renderLotes();
   else if(tab==='envios') c.innerHTML=renderEnvios();
+  else if(tab==='anos') c.innerHTML=anoAberto?renderAno(anoAberto):renderAnos();
   else c.innerHTML=renderCfg();
 }
 
@@ -1263,15 +1273,14 @@ function swing(el){
 
 // ── DASHBOARD ─────────────────────────────────────────────
 function renderDash(){
-  const atual=anoAtual(), anos=anosComDados(), ano=dashAno||atual, life=dashPer==='life';
+  const life=dashPer==='life';
   return `
     <div class="seg">
-      ${life?`<button class="segb" onclick="dashPer='ano';render()">${ano}</button>`
-      :`<div class="segb on">${ano}${anos.length>1?`${ico('chev',14)}<select aria-label="Escolher o ano" onchange="dashAno=this.value===anoAtual()?null:this.value;render()">${anos.map(a=>`<option ${a===ano?'selected':''}>${a}</option>`).join('')}</select>`:''}</div>`}
+      <button class="segb ${life?'':'on'}" onclick="dashPer='ano';render()">${anoAtual()}</button>
       <button class="segb ${life?'on':''}" onclick="dashPer='life';render()">Lifetime</button>
     </div>
-    ${life||ano===atual?renderAvisos():''}
-    ${life?renderLifetime():renderAno(ano)}`;
+    ${renderAvisos()}
+    ${life?renderLifetime():renderAnoAtual()}`;
 }
 function renderAvisos(){
   const aEnviar=getAguardandoEnvio();
@@ -1294,7 +1303,7 @@ function renderAvisos(){
     `:''}`;
 }
 
-// ── PÁGINA DE CADA ANO ────────────────────────────────────
+// ── CONTAS POR ANO ────────────────────────────────────────
 function anoAtual(){ return hojeISO().slice(0,4); }
 // Ano de um registro; sem data, vale quando foi cadastrado
 function anoDe(data, reg){
@@ -1311,7 +1320,7 @@ function pecasPorAno(){
     const data=lt?lt.l.dataCompra:i.dataCompra, compra=anoDe(data,lt?lt.l:i), venda=v?anoDe(v.dataVenda,v):null;
     return {sku:i.sku, nome:i.nome, n:1, pago, semPreco:i.valorPago==null||i.valorPago==='', dataCompra:data||'',
       // Data de compra depois da venda é erro de digitação: conta no ano da venda
-      compra:venda&&venda<compra?venda:compra, venda, vendido:v?parseFloat(v.valorVendido)||0:0, dataVenda:v?v.dataVenda||'':''};
+      compra:venda&&venda<compra?venda:compra, venda, vendido:v?parseFloat(v.valorVendido)||0:0, emb:v?getEmbDe(v):0, dataVenda:v?v.dataVenda||'':''};
   });
   lotes.forEach(({l,pago,n})=>{
     const resto=(parseFloat(l.valorTotal)||0)-pago, faltam=Math.max(0,loteEfetivas(l)-n);
@@ -1339,55 +1348,118 @@ function contaAno(ano){
     primeiro:!pecas.some(p=>p.compra<ano),
   };
   r.vendas=soma(r.vendido,'vendido'); r.custo=soma(r.vendido,'pago');
+  r.emb=soma(r.vendido,'emb');
   r.totFixos=soma(r.fixos,'valor'); r.totInsumos=soma(r.insumos,'valor');
   r.lucro=r.vendas-r.custo-r.totFixos-r.totInsumos;
   return r;
 }
-function renderAno(ano){
-  const r=contaAno(ano), atual=ano===anoAtual(), prox=Number(ano)+1;
-  const np=a=>a.reduce((s,p)=>s+p.n,0), pago=a=>a.reduce((s,p)=>s+p.pago,0);
-  const pc=n=>`${n} ${n===1?'peça':'peças'}`;
-  const C=window.__relCache;
-  const linha=(l,sub,v,cls,lista)=>{
-    const abre=lista&&lista.items.length;
-    if(abre) C[lista.k]=lista;
-    return `<div class="ln ${abre?'toca':''}" ${abre?`onclick="openRelList('${lista.k}')"`:''}><div><div class="l">${l}</div>${sub?`<div class="msub">${sub}</div>`:''}</div><span class="v ${cls||''}">${v}</span>${abre?ico('chev'):'<i></i>'}</div>`;
+function nPecas(a){ return a.reduce((s,p)=>s+p.n,0); }
+function somaPago(a){ return a.reduce((s,p)=>s+p.pago,0); }
+function pecasTxt(n){ return `${n} ${n===1?'peça':'peças'}`; }
+// Guarda as listas que abrem ao tocar num número do ano; devolve o onclick de cada uma (vazio se não tem o que mostrar)
+function listasAno(r, ano, ficaNome){
+  const abre=(k,title,tot,items,resto)=>{
+    window.__relCache['ano_'+k]={title,subtitle:fm(tot),items,...resto};
+    return items.length?`onclick="openRelList('ano_${k}')"`:'';
   };
-  const total=(l,sub,v,cls)=>`<div class="ln tot"><div><div class="l">${l}</div>${sub?`<div class="msub">${sub}</div>`:''}</div><span class="v ${cls||''}">${v}</span><i></i></div>`;
-  const lista=(k,title,items,campo,tot)=>({k:'ano_'+k,title,subtitle:fm(tot),n:np(items),un:['peça','peças'],
+  const pecas=(k,title,items,campo,tot)=>abre(k,title,tot,
     // Sem valor pago primeiro: é o que falta preencher
-    items:[...items].sort((a,b)=>(campo==='pago'?(b.semPreco?1:0)-(a.semPreco?1:0):0)||(b.dataVenda||b.dataCompra||'').localeCompare(a.dataVenda||a.dataCompra||'')),
-    renderItem:p=>linhaPecaAno(p,campo)});
-  const listaG=(k,title,items,tot)=>({k:'ano_'+k,title,subtitle:fm(tot),un:['registro','registros'],
-    items:[...items].sort((a,b)=>(b.data||'').localeCompare(a.data||'')), renderItem:linhaGastoAno});
-  const semPreco=r.vendido.filter(p=>p.semPreco).length;
+    [...items].sort((a,b)=>(campo==='pago'?(b.semPreco?1:0)-(a.semPreco?1:0):0)||(b.dataVenda||b.dataCompra||'').localeCompare(a.dataVenda||a.dataCompra||'')),
+    {n:nPecas(items),un:['peça','peças'],renderItem:p=>linhaPecaAno(p,campo)});
+  const gastos=(k,title,items,tot)=>abre(k,title,tot,[...items].sort((a,b)=>(b.data||'').localeCompare(a.data||'')),{un:['registro','registros'],renderItem:linhaGastoAno});
+  return {
+    vendas:pecas('vendas','Vendas de '+ano,r.vendido,'vendido',r.vendas),
+    custo:pecas('custo','Custo das peças vendidas',r.vendido,'pago',r.custo),
+    fixos:gastos('fixos','Custos fixos de '+ano,r.fixos,r.totFixos),
+    insumos:gastos('insumos','Insumos de '+ano,r.insumos,r.totInsumos),
+    veio:pecas('veio','Veio de '+(ano-1),r.veio,'pago',somaPago(r.veio)),
+    comprado:pecas('comprado','Comprado em '+ano,r.comprado,'pago',somaPago(r.comprado)),
+    fica:pecas('fica',ficaNome,r.fica,'pago',somaPago(r.fica)),
+  };
+}
+// Ano corrente: a mesma cara do Lifetime, só com os números do ano. O lucro real aqui desconta só o custo
+// do que vendeu (no Lifetime desconta toda a mercadoria): senão o ano começaria negativo pelo estoque que veio
+function renderAnoAtual(){
+  const ano=anoAtual(), r=contaAno(ano), abre=listasAno(r,ano,'Estoque hoje');
+  const lucroTotal=r.vendas-r.custo-r.emb, semPreco=r.vendido.filter(p=>p.semPreco).length;
+  const mg=r.vendido.length?r.vendido.reduce((s,p)=>s+(p.pago?(p.vendido-p.pago-p.emb)/p.pago*100:0),0)/r.vendido.length:0;
+  const q=(l,v,sub,cls,vcls,on)=>`<div class="metric ${cls||''} ${on?'toca':''}" ${on||''}><div class="mlbl">${l}</div><div class="mval ${vcls||''}">${v}</div>${sub?`<div class="msub">${sub}</div>`:''}${on?ico('chev',14):''}</div>`;
+  const sinal=v=>v>=0?'pos':'neg';
+  const vendidos=new Set(r.vendido.map(p=>p.sku));
+  return `
+    <p class="stitle">Resumo de ${ano}</p>
+    <div class="mgrid">
+      ${q('Lucro total',fm(lucroTotal),'Já descontando embalagens','hero',sinal(lucroTotal))}
+      ${q('Lucro real',fm(r.lucro),'Descontando também fixos e insumos','hero',sinal(r.lucro))}
+      ${q('Total arrecadado',fm(r.vendas),`${pecasTxt(r.vendido.length)} ${r.vendido.length===1?'vendida':'vendidas'}`,'','',abre.vendas)}
+      ${q('Mercadoria vendida',fm(r.custo),semPreco?`${pecasTxt(semPreco)} sem valor pago`:'O que você pagou por ela','','',abre.custo)}
+      ${q('Custos fixos',fm(r.totFixos),'','custo','',abre.fixos)}
+      ${q('Insumos',fm(r.totInsumos),'','custo','',abre.insumos)}
+      ${q('Custo embalagens',fm(r.emb),'','custo')}
+      ${q('Margem média',mg.toFixed(1)+'%')}
+    </div>
+    <p class="stitle">Estoque</p>
+    <div class="mgrid">
+      ${q('Veio de '+(ano-1),fm(somaPago(r.veio)),r.primeiro?'Primeiro ano da loja':pecasTxt(nPecas(r.veio))+' sem vender','','',abre.veio)}
+      ${q('Comprado em '+ano,fm(somaPago(r.comprado)),pecasTxt(nPecas(r.comprado)),'','',abre.comprado)}
+      <div style="grid-column:1/-1">${q('Estoque hoje',fm(somaPago(r.fica)),pecasTxt(nPecas(r.fica)),'','',abre.fica)}</div>
+    </div>
+    <hr class="hr">
+    <p class="stitle">Itens por status</p>
+    <div class="mgrid">
+      ${q('Em estoque',S.inventario.filter(i=>i.statusItem==='Em Estoque').length)}
+      ${q('Ativos',S.inventario.filter(i=>getSV(i.sku)==='Ativo').length)}
+      ${q('Vendidos em '+ano,r.vendido.length)}
+      ${q('Peças hoje',nPecas(r.fica))}
+    </div>
+    <hr class="hr">
+    <p class="stitle">Lucro semanal</p>
+    ${renderWeekly(S.listagem.filter(l=>l.status==='Vendido'&&anoDe(l.dataVenda,l)===ano),ano)}
+    ${renderTop5(S.inventario.filter(i=>vendidos.has(i.sku)))}`;
+}
+// Mais → Anos anteriores
+function renderAnos(){
+  const anos=anosComDados().filter(a=>a!==anoAtual());
+  return `
+    <p class="stitle">Anos anteriores</p>
+    ${anos.length?`<div class="card conta">${anos.map(a=>{ const r=contaAno(a); return `
+      <div class="ln toca" onclick="anoAberto='${a}';render();window.scrollTo(0,0)"><div><div class="l">${a}</div><div class="msub">${pecasTxt(r.vendido.length)} ${r.vendido.length===1?'vendida':'vendidas'} · ${fm(r.vendas)}</div></div><span class="v ${r.lucro>=0?'pos':'neg'}">${fm(r.lucro)}</span>${ico('chev')}</div>`; }).join('')}
+    </div>
+    <p class="nota">Cada ano entra aqui sozinho quando vira.<br>O número é o lucro real do ano.</p>`
+    :`<div class="empty">${ico('cal',28)}<br>Nenhum ano fechado ainda.<br>${anoAtual()} entra aqui sozinho em 1º de janeiro.</div>`}`;
+}
+function renderAno(ano){
+  const prox=Number(ano)+1, ficaNome='Passou para '+prox, r=contaAno(ano), abre=listasAno(r,ano,ficaNome);
+  const linha=(l,sub,v,cls,on,tot)=>`<div class="ln ${tot?'tot':''} ${on?'toca':''}" ${on||''}><div><div class="l">${l}</div>${sub?`<div class="msub">${sub}</div>`:''}</div><span class="v ${cls||''}">${v}</span>${on?ico('chev'):'<i></i>'}</div>`;
+  const semPreco=r.vendido.filter(p=>p.semPreco).length, sinal=r.lucro>=0?'pos':'neg';
   const meses={};
   r.vendido.forEach(p=>{ const m=p.dataVenda.slice(0,7); if(!m) return; (meses[m]=meses[m]||{n:0,v:0}).n++; meses[m].v+=p.vendido; });
   const nomeMes=m=>new Date(+m.slice(0,4),+m.slice(5)-1,1).toLocaleDateString('pt-BR',{month:'long'}).replace(/^./,c=>c.toUpperCase());
   return `
+    <button class="volta" onclick="anoAberto=null;render();window.scrollTo(0,0)">${ico('chev',18)}Anos anteriores</button>
     <div class="metric hero" style="margin-bottom:16px">
-      <div class="mlbl">Lucro do ano</div>
-      <div class="mval ${r.lucro>=0?'pos':'neg'}" style="font-size:30px">${fm(r.lucro)}</div>
-      <div class="msub">De 01/01/${ano.slice(2)} ${atual?'até hoje':'a 31/12/'+ano.slice(2)}</div>
+      <div class="mlbl">Lucro real de ${ano}</div>
+      <div class="mval ${sinal}" style="font-size:30px">${fm(r.lucro)}</div>
+      <div class="msub">De 01/01/${ano.slice(2)} a 31/12/${ano.slice(2)}</div>
     </div>
     <p class="stitle">Conta do ano</p>
     <div class="card conta">
-      ${linha('Vendas',pc(np(r.vendido)),fm(r.vendas),'',lista('vendas','Vendas de '+ano,r.vendido,'vendido',r.vendas))}
-      ${linha('Custo das peças vendidas',semPreco?`${pc(semPreco)} sem valor pago`:'O que você pagou por elas','− '+fm(r.custo),'neg',lista('custo','Custo das peças vendidas',r.vendido,'pago',r.custo))}
-      ${linha('Custos fixos','','− '+fm(r.totFixos),'neg',listaG('fixos','Custos fixos de '+ano,r.fixos,r.totFixos))}
-      ${linha('Insumos comprados','','− '+fm(r.totInsumos),'neg',listaG('insumos','Insumos de '+ano,r.insumos,r.totInsumos))}
-      ${total('Lucro do ano','',fm(r.lucro),r.lucro>=0?'pos':'neg')}
+      ${linha('Vendas',pecasTxt(r.vendido.length),fm(r.vendas),'',abre.vendas)}
+      ${linha('Custo das peças vendidas',semPreco?`${pecasTxt(semPreco)} sem valor pago`:'O que você pagou por elas','− '+fm(r.custo),'neg',abre.custo)}
+      ${linha('Custos fixos','','− '+fm(r.totFixos),'neg',abre.fixos)}
+      ${linha('Insumos comprados','','− '+fm(r.totInsumos),'neg',abre.insumos)}
+      ${linha('Lucro real','',fm(r.lucro),sinal,'',true)}
     </div>
     <p class="stitle">Estoque</p>
     <div class="card conta">
-      ${linha('Veio de '+(ano-1),r.primeiro?'Primeiro ano da loja':pc(np(r.veio))+' sem vender',fm(pago(r.veio)),'',lista('veio','Veio de '+(ano-1),r.veio,'pago',pago(r.veio)))}
-      ${linha('Comprado em '+ano,pc(np(r.comprado)),'+ '+fm(pago(r.comprado)),'',lista('comprado','Comprado em '+ano,r.comprado,'pago',pago(r.comprado)))}
-      ${linha('Vendido em '+ano,pc(np(r.vendido)),'− '+fm(r.custo),'',lista('vendido','Vendido em '+ano,r.vendido,'pago',r.custo))}
-      ${linha(atual?'Estoque hoje':'Passou para '+prox,atual?`${pc(np(r.fica))} · ${np(r.fica)===1?'passa':'passam'} para ${prox}`:pc(np(r.fica))+' sem vender',fm(pago(r.fica)),'',lista('fica',atual?'Estoque hoje':'Passou para '+prox,r.fica,'pago',pago(r.fica))).replace('class="ln ','class="ln tot ')}
+      ${r.primeiro?'':linha('Veio de '+(ano-1),pecasTxt(nPecas(r.veio))+' sem vender',fm(somaPago(r.veio)),'',abre.veio)}
+      ${linha('Comprado em '+ano,pecasTxt(nPecas(r.comprado)),'+ '+fm(somaPago(r.comprado)),'',abre.comprado)}
+      ${linha('Vendido em '+ano,pecasTxt(r.vendido.length),'− '+fm(r.custo),'',abre.custo)}
+      ${linha(ficaNome,pecasTxt(nPecas(r.fica))+' sem vender',fm(somaPago(r.fica)),'',abre.fica,true)}
     </div>
     ${Object.keys(meses).length?`<p class="stitle">Vendas por mês</p>
     <div class="card conta">
-      ${Object.entries(meses).sort((a,b)=>b[0].localeCompare(a[0])).map(([m,d])=>`<div class="ln toca" onclick="openMonthDetail('${m}')"><div><div class="l">${nomeMes(m)}</div><div class="msub">${pc(d.n)}</div></div><span class="v">${fm(d.v)}</span>${ico('chev')}</div>`).join('')}
+      ${Object.entries(meses).sort((a,b)=>b[0].localeCompare(a[0])).map(([m,d])=>linha(nomeMes(m),pecasTxt(d.n),fm(d.v),'',`onclick="openMonthDetail('${m}')"`)).join('')}
     </div>`:''}`;
 }
 function linhaPecaAno(p, campo){
@@ -1439,11 +1511,6 @@ function renderLifetime(){
   const emEst=inv.filter(i=>i.statusItem==='Em Estoque').length;
   const ativos=inv.filter(i=>getSV(i.sku)==='Ativo').length;
   const totV=inv.filter(i=>getSV(i.sku)==='Vendido').length;
-  // Deduplicate vends by SKU (in case of leftover duplicates in state)
-  const vendsUniq=Object.values(Object.fromEntries(vends.map(i=>[i.sku,i])));
-  const top5=[...vendsUniq].map(i=>({...i,lucro:getVV(i.sku)-(parseFloat(i.valorPago)||0)-getEmb(i.sku)}))
-    .sort((a,b)=>b.lucro-a.lucro).slice(0,5);
-
   return `
     <p class="stitle">Resumo financeiro</p>
     <div class="mgrid">
@@ -1473,8 +1540,16 @@ function renderLifetime(){
     </div>
     <hr class="hr">
     <p class="stitle">Lucro semanal</p>
-    ${renderWeekly(lst,inv)}
-    ${top5.length?`
+    ${renderWeekly(lst)}
+    ${renderTop5(vends)}`;
+}
+// Os 5 mais lucrativos entre as peças vendidas recebidas
+function renderTop5(vends){
+  // Deduplicate vends by SKU (in case of leftover duplicates in state)
+  const vendsUniq=Object.values(Object.fromEntries(vends.map(i=>[i.sku,i])));
+  const top5=vendsUniq.map(i=>({...i,lucro:getVV(i.sku)-(parseFloat(i.valorPago)||0)-getEmb(i.sku)}))
+    .sort((a,b)=>b.lucro-a.lucro).slice(0,5);
+  return top5.length?`
     <hr class="hr">
     <p class="stitle">Top 5 mais lucrativos</p>
     <div class="card" style="padding:12px 14px">
@@ -1490,7 +1565,7 @@ function renderLifetime(){
             <div class="${i.lucro>=0?'pos':'neg'}" style="font-size:12px">${i.lucro>=0?'+':''}${fm(i.lucro)}</div>
           </div>
         </div>`).join('')}
-    </div>`:''}`;
+    </div>`:'';
 }
 
 // Vendido mas ainda não marcado como enviado (lembrete visual, sem status novo)
@@ -1544,7 +1619,8 @@ function renderEnvios(){
 }
 
 // ── WEEKLY REPORT ─────────────────────────────────────────
-function renderWeekly(lst,inv){
+// ano: a semana da virada tem vendas dos dois anos, e o detalhe tem que abrir só as deste
+function renderWeekly(lst,ano){
   // Group sold listings by week (Mon-Sun), last 8 weeks
   const sold=lst.filter(l=>l.status==='Vendido'&&l.dataVenda);
   if(!sold.length) return '<div class="empty" style="padding:16px 0">Nenhuma venda com data registrada ainda</div>';
@@ -1599,7 +1675,7 @@ function renderWeekly(lst,inv){
 
   return `<div class="card" style="padding:0 14px">
     ${recent.map(([wk,data])=>`
-      <div class="irow wk-row" onclick="openWeekDetail('${wk}')">
+      <div class="irow wk-row" onclick="openWeekDetail('${wk}'${ano?`,'${ano}'`:''})">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <div>
             <div style="font-size:13px;font-weight:500;color:var(--text)">${fmtWk(wk)}</div>
@@ -1729,7 +1805,7 @@ function openMonthDetail(monthKey){
 }
 
 // ── WEEK DETAIL MODAL ─────────────────────────────────────
-function openWeekDetail(weekStart){
+function openWeekDetail(weekStart, ano){
   // weekStart is Monday (YYYY-MM-DD). Calculate Sunday.
   const mon=new Date(weekStart+'T12:00:00');
   const sun=new Date(mon); sun.setDate(mon.getDate()+6);
@@ -1738,7 +1814,7 @@ function openWeekDetail(weekStart){
   // Get all sold listings in this week
   const soldInWeek=S.listagem.filter(l=>
     l.status==='Vendido' && l.dataVenda &&
-    l.dataVenda>=weekStart && l.dataVenda<=sunStr
+    l.dataVenda>=weekStart && l.dataVenda<=sunStr && (!ano||l.dataVenda.slice(0,4)===ano)
   );
 
   // Build enriched items with calculated fields

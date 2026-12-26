@@ -5,7 +5,8 @@ App de gestão para brechó/revenda, otimizado para uso no iPhone. Funciona como
 ## Funcionalidades
 
 ### Dashboard
-- Página por ano (vendas, custo das peças vendidas, gastos, lucro e estoque que passa para o ano seguinte) e página Lifetime com o tempo todo
+- Resumo do ano atual e, ao lado, o Lifetime com o tempo todo
+- Anos anteriores (menu Mais): vendas, custos, lucro e estoque que passou para o ano seguinte
 - Resumo financeiro: total investido, arrecadado, lucro líquido e margem média
 - Estimativa de receita por plataforma (sem duplicar SKUs listados em múltiplos lugares)
 - Top 5 itens mais lucrativos
