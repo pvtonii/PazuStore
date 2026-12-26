@@ -403,7 +403,7 @@ document.addEventListener('touchmove', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '70';
+const APP_VERSION = '71';
 const APP_VERSION_DATE = '2026-12-25';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
@@ -1351,6 +1351,7 @@ function contaAno(ano){
   r.emb=soma(r.vendido,'emb');
   r.totFixos=soma(r.fixos,'valor'); r.totInsumos=soma(r.insumos,'valor');
   r.lucro=r.vendas-r.custo-r.totFixos-r.totInsumos;
+  r.real=r.vendas-somaPago(r.comprado)-r.totFixos-r.totInsumos;
   return r;
 }
 function nPecas(a){ return a.reduce((s,p)=>s+p.n,0); }
@@ -1377,8 +1378,9 @@ function listasAno(r, ano, ficaNome){
     fica:pecas('fica',ficaNome,r.fica,'pago',somaPago(r.fica)),
   };
 }
-// Ano corrente: a mesma cara do Lifetime, só com os números do ano. O "Lucro do ano" desconta só o custo
-// do que vendeu (o "Lucro real" do Lifetime desconta toda a mercadoria): senão o ano começaria negativo pelo estoque que veio
+// Ano corrente: a mesma cara do Lifetime, só com os números do ano.
+// "Lucro do ano" desconta só o custo do que vendeu. "Lucro real" desconta tudo o que foi comprado NO ano, vendido ou não;
+// o estoque que veio do ano anterior não entra (já foi descontado lá), e a soma dos anos dá o Lucro real do Lifetime
 function renderAnoAtual(){
   const ano=anoAtual(), r=contaAno(ano), abre=listasAno(r,ano,'Estoque hoje');
   const lucroTotal=r.vendas-r.custo-r.emb, semPreco=r.vendido.filter(p=>p.semPreco).length;
@@ -1391,6 +1393,7 @@ function renderAnoAtual(){
     <div class="mgrid">
       ${q('Lucro total',fm(lucroTotal),'Já descontando embalagens','hero',sinal(lucroTotal))}
       ${q('Lucro do ano',fm(r.lucro),'Só o custo do que vendeu, fixos e insumos','hero',sinal(r.lucro))}
+      <div style="grid-column:1/-1">${q('Lucro real',fm(r.real),'Desconta tudo o que comprou no ano, vendido ou não','hero',sinal(r.real))}</div>
       ${q('Total arrecadado',fm(r.vendas),`${pecasTxt(r.vendido.length)} ${r.vendido.length===1?'vendida':'vendidas'}`,'','',abre.vendas)}
       ${q('Mercadoria vendida',fm(r.custo),semPreco?`${pecasTxt(semPreco)} sem valor pago`:'O que você pagou por ela','','',abre.custo)}
       ${q('Custos fixos',fm(r.totFixos),'','custo','',abre.fixos)}
@@ -1449,6 +1452,13 @@ function renderAno(ano){
       ${linha('Custos fixos','','− '+fm(r.totFixos),'neg',abre.fixos)}
       ${linha('Insumos comprados','','− '+fm(r.totInsumos),'neg',abre.insumos)}
       ${linha('Lucro do ano','',fm(r.lucro),sinal,'',true)}
+    </div>
+    <p class="stitle">Dinheiro no bolso</p>
+    <div class="card conta">
+      ${linha('Vendas',pecasTxt(r.vendido.length),fm(r.vendas),'',abre.vendas)}
+      ${linha('Mercadoria comprada',pecasTxt(nPecas(r.comprado))+', vendidas ou não','− '+fm(somaPago(r.comprado)),'neg',abre.comprado)}
+      ${linha('Fixos e insumos','','− '+fm(r.totFixos+r.totInsumos),'neg')}
+      ${linha('Lucro real','',fm(r.real),r.real>=0?'pos':'neg','',true)}
     </div>
     <p class="stitle">Estoque</p>
     <div class="card conta">
