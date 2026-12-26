@@ -403,7 +403,7 @@ document.addEventListener('touchmove', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '69';
+const APP_VERSION = '70';
 const APP_VERSION_DATE = '2026-12-25';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
@@ -1377,8 +1377,8 @@ function listasAno(r, ano, ficaNome){
     fica:pecas('fica',ficaNome,r.fica,'pago',somaPago(r.fica)),
   };
 }
-// Ano corrente: a mesma cara do Lifetime, só com os números do ano. O lucro real aqui desconta só o custo
-// do que vendeu (no Lifetime desconta toda a mercadoria): senão o ano começaria negativo pelo estoque que veio
+// Ano corrente: a mesma cara do Lifetime, só com os números do ano. O "Lucro do ano" desconta só o custo
+// do que vendeu (o "Lucro real" do Lifetime desconta toda a mercadoria): senão o ano começaria negativo pelo estoque que veio
 function renderAnoAtual(){
   const ano=anoAtual(), r=contaAno(ano), abre=listasAno(r,ano,'Estoque hoje');
   const lucroTotal=r.vendas-r.custo-r.emb, semPreco=r.vendido.filter(p=>p.semPreco).length;
@@ -1390,7 +1390,7 @@ function renderAnoAtual(){
     <p class="stitle">Resumo de ${ano}</p>
     <div class="mgrid">
       ${q('Lucro total',fm(lucroTotal),'Já descontando embalagens','hero',sinal(lucroTotal))}
-      ${q('Lucro real',fm(r.lucro),'Descontando também fixos e insumos','hero',sinal(r.lucro))}
+      ${q('Lucro do ano',fm(r.lucro),'Só o custo do que vendeu, fixos e insumos','hero',sinal(r.lucro))}
       ${q('Total arrecadado',fm(r.vendas),`${pecasTxt(r.vendido.length)} ${r.vendido.length===1?'vendida':'vendidas'}`,'','',abre.vendas)}
       ${q('Mercadoria vendida',fm(r.custo),semPreco?`${pecasTxt(semPreco)} sem valor pago`:'O que você pagou por ela','','',abre.custo)}
       ${q('Custos fixos',fm(r.totFixos),'','custo','',abre.fixos)}
@@ -1425,7 +1425,7 @@ function renderAnos(){
     ${anos.length?`<div class="card conta">${anos.map(a=>{ const r=contaAno(a); return `
       <div class="ln toca" onclick="anoAberto='${a}';render();window.scrollTo(0,0)"><div><div class="l">${a}</div><div class="msub">${pecasTxt(r.vendido.length)} ${r.vendido.length===1?'vendida':'vendidas'} · ${fm(r.vendas)}</div></div><span class="v ${r.lucro>=0?'pos':'neg'}">${fm(r.lucro)}</span>${ico('chev')}</div>`; }).join('')}
     </div>
-    <p class="nota">Cada ano entra aqui sozinho quando vira.<br>O número é o lucro real do ano.</p>`
+    <p class="nota">Cada ano entra aqui sozinho quando vira.<br>O número é o lucro do ano.</p>`
     :`<div class="empty">${ico('cal',28)}<br>Nenhum ano fechado ainda.<br>${anoAtual()} entra aqui sozinho em 1º de janeiro.</div>`}`;
 }
 function renderAno(ano){
@@ -1438,7 +1438,7 @@ function renderAno(ano){
   return `
     <button class="volta" onclick="anoAberto=null;render();window.scrollTo(0,0)">${ico('chev',18)}Anos anteriores</button>
     <div class="metric hero" style="margin-bottom:16px">
-      <div class="mlbl">Lucro real de ${ano}</div>
+      <div class="mlbl">Lucro de ${ano}</div>
       <div class="mval ${sinal}" style="font-size:30px">${fm(r.lucro)}</div>
       <div class="msub">De 01/01/${ano.slice(2)} a 31/12/${ano.slice(2)}</div>
     </div>
@@ -1448,7 +1448,7 @@ function renderAno(ano){
       ${linha('Custo das peças vendidas',semPreco?`${pecasTxt(semPreco)} sem valor pago`:'O que você pagou por elas','− '+fm(r.custo),'neg',abre.custo)}
       ${linha('Custos fixos','','− '+fm(r.totFixos),'neg',abre.fixos)}
       ${linha('Insumos comprados','','− '+fm(r.totInsumos),'neg',abre.insumos)}
-      ${linha('Lucro real','',fm(r.lucro),sinal,'',true)}
+      ${linha('Lucro do ano','',fm(r.lucro),sinal,'',true)}
     </div>
     <p class="stitle">Estoque</p>
     <div class="card conta">
@@ -1518,7 +1518,7 @@ function renderLifetime(){
       <div class="metric"><div class="mlbl">Total em mercadoria</div><div class="mval">${fm(totalMercadoria)}</div><div class="msub">${inv.length} ${inv.length===1?'peça':'peças'}</div></div>
       <div class="metric"><div class="mlbl">Mercadoria vendida</div><div class="mval">${fm(totalPagoVend)}</div><div class="msub">${vends.length} ${vends.length===1?'peça vendida':'peças vendidas'}</div></div>
       <div class="metric hero"><div class="mlbl">Lucro total</div><div class="mval ${lucroTotal>=0?'pos':'neg'}">${fm(lucroTotal)}</div><div class="msub">Já descontando embalagens</div></div>
-      <div class="metric hero"><div class="mlbl">Lucro real</div><div class="mval ${lucroReal>=0?'pos':'neg'}">${fm(lucroReal)}</div><div class="msub">Arrecadado − investido total</div></div>
+      <div class="metric hero"><div class="mlbl">Lucro real</div><div class="mval ${lucroReal>=0?'pos':'neg'}">${fm(lucroReal)}</div><div class="msub">Desconta também o estoque parado</div></div>
       <div class="metric"><div class="mlbl">Total arrecadado</div><div class="mval">${fm(totalVV)}</div></div>
       <div class="metric custo"><div class="mlbl">Custos fixos</div><div class="mval">${fm(totalFixos)}</div></div>
       <div class="metric custo"><div class="mlbl">Insumos</div><div class="mval">${fm(totalInsumos)}</div></div>

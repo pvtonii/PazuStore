@@ -62,7 +62,7 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 ## Funcionalidades principais
 
 - **Dashboard**: ano corrente (`renderAnoAtual`) ou Lifetime (tudo desde o início: métricas, estimativa, top 5, relatório semanal/mensal)
-- **Anos anteriores** (menu Mais, `renderAnos`/`renderAno`, para o imposto de renda): o ano entra ali sozinho na virada. As contas por ano vêm todas de `contaAno`: tudo calculado pelas datas, nada gravado. O custo da peça entra no ano da VENDA; gastos, no ano da data deles; peça não vendida passa para o ano seguinte. Tem que fechar sempre: veio + comprado − vendido = fica. O lucro real do ano desconta só o custo do que vendeu; o do Lifetime, toda a mercadoria
+- **Anos anteriores** (menu Mais, `renderAnos`/`renderAno`, para o imposto de renda): o ano entra ali sozinho na virada. As contas por ano vêm todas de `contaAno`: tudo calculado pelas datas, nada gravado. O custo da peça entra no ano da VENDA; gastos, no ano da data deles; peça não vendida passa para o ano seguinte. Tem que fechar sempre: veio + comprado − vendido = fica. "Lucro do ano" desconta só o custo do que vendeu; "Lucro real" (só no Lifetime) desconta toda a mercadoria
 - **Inventário**: CRUD de itens comprados, filtros por status/categoria/sexo, ordenação, badge de retornável
 - **Listagem**: anúncios em eBay/Marketplace/Depop/Vinted, rastreio de envio (USPS/UPS/FedEx/DHL)
 - **Lotes** (menu Mais): compra de N peças por um valor total; custo por peça fixo (total ÷ qtd), peça não lançada (defeito/uso próprio) só deixa o lote incompleto. Editar o lote regrava `valorPago` das peças via PATCH. No Dashboard, o lote entra no custo de mercadoria pelo valorTotal inteiro desde a criação
@@ -109,4 +109,4 @@ Sem build, sem `npm install`, sem servidor necessário.
 
 ## Versão atual
 
-`APP_VERSION = '69'` (definido no JS, exibido em Configurações)
+`APP_VERSION = '70'` (definido no JS, exibido em Configurações)
