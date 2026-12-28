@@ -9,7 +9,7 @@ PWA (Progressive Web App) single-file para gestão de um brechó/revenda. Toda a
 ```
 index.html        ← aplicação inteira (HTML + CSS inline + JS inline)
 icons/            ← ícones PWA (apple-touch-icon, favicon)
-supabase/         ← SQL do login: auth.sql (adiciona) e auth-close.sql (fecha o acesso antigo)
+supabase/         ← SQL do login: auth.sql (adiciona) e auth-close.sql (fecha o acesso antigo); taxes.sql (milhas, taxa e frete)
 CLAUDE.md         ← este arquivo
 README.md         ← documentação pública
 ```
@@ -32,7 +32,8 @@ let S = {
   gastos:     [],   // custos fixos e compras de insumos (chave: id)
   insumos:    [],   // embalagens/materiais consumíveis (chave: id)
   lotes:      [],   // compras em lote: valorTotal ÷ qtdPecas = custo fixo por peça (chave: id)
-  config: { categorias, locaisCompra, estadosCompra, statusVenda, plataformas, formasPgto, statusItem }
+  milhas:     [],   // viagens da loja, para o imposto (chave: id)
+  config: { categorias, locaisCompra, estadosCompra, statusVenda, plataformas, formasPgto, statusItem, impostos }
 }
 ```
 
@@ -56,6 +57,7 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 | `gastos` | `id` (G-timestamp) | Custos fixos e insumos |
 | `insumos` | `id` (I-timestamp) | Materiais/embalagens consumíveis |
 | `lotes` | `id` (LT-timestamp) | Compras em lote; peças ligadas via `inventario.loteId` |
+| `milhas` | `id` (M-timestamp) | Viagens da loja: data, motivo, milhas |
 | `members` | `auth_id` | Quem pode entrar (`pv`, `gigi`); só leitura da própria linha |
 | `config` | `chave` | Pares chave-valor JSON (listas configuráveis) |
 
@@ -67,6 +69,7 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 - **Listagem**: anúncios em eBay/Marketplace/Depop/Vinted, rastreio de envio (USPS/UPS/FedEx/DHL)
 - **Lotes** (menu Mais): compra de N peças por um valor total; custo por peça fixo (total ÷ qtd), peça não lançada (defeito/uso próprio) só deixa o lote incompleto. Editar o lote regrava `valorPago` das peças via PATCH. No Dashboard, o lote entra no custo de mercadoria pelo valorTotal inteiro desde a criação
 - **Calendário** (menu Mais): vendas por dia; a barra no topo mostra as peças compradas naquele mês (por `pecasPorAno`, lote pela data do lote) e quantas delas já foram vendidas, em qualquer mês; o toque abre a lista (em estoque primeiro, vendidas apagadas no fim)
+- **Taxes** (menu Mais, `renderTaxes`/`contaTaxes`): estimativa do imposto que a loja acrescenta (conta da casa com e sem o lucro da loja). Parte do "Lucro do ano" de `contaAno` menos as milhas. `valorVendido` é o que CAIU na conta; `listagem.taxa`/`frete` são o que a plataforma descontou antes, só somam no gross e nunca mexem no lucro (null = não lançado). Números da lei por ano em `TAX_REGRAS` (somar o ano novo quando sair); renda, situação, ajustes e plataforma→pessoa ficam em `config.impostos`, no banco: **nunca colocar renda real no código**
 - **Gastos**: custos fixos únicos + insumos com controle de estoque e média ponderada de custo
 - **Relatórios**: performance, padrões por categoria/sexo/plataforma/local, sazonalidade, retornáveis
 - **Config**: listas configuráveis sincronizadas com Supabase
@@ -102,6 +105,7 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 - ID gasto: `G-<timestamp>`
 - ID insumo: `I-<timestamp>`
 - ID lote: `LT-<timestamp>`
+- ID viagem: `M-<timestamp>`
 
 ## Como testar
 
@@ -110,4 +114,4 @@ Sem build, sem `npm install`, sem servidor necessário.
 
 ## Versão atual
 
-`APP_VERSION = '74'` (definido no JS, exibido em Configurações)
+`APP_VERSION = '75'` (definido no JS, exibido em Configurações)

@@ -411,7 +411,7 @@ document.addEventListener('touchmove', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '74';
+const APP_VERSION = '75';
 const APP_VERSION_DATE = '2026-12-28';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
@@ -419,7 +419,7 @@ const SB_URL = 'https://rqiqtbqvmvfcdodcgrpp.supabase.co';
 const SB_KEY = 'sb_publishable_QkjRTDu5fbPRXoR9V5Jdfg_BlYXDQHz';
 const LS = 'gigi_shop_v3';
 let S = {
-  inventario:[], listagem:[], gastos:[], insumos:[], lotes:[],
+  inventario:[], listagem:[], gastos:[], insumos:[], lotes:[], milhas:[],
   config:{
     categorias:['Eletrônicos','Roupas','Calçados','Acessórios','Decoração','Brinquedos','Geral'],
     locaisCompra:['State Sale','Goodwill','Próprio','Salvation Army','Outros'],
@@ -433,6 +433,7 @@ let S = {
 let tab='dashboard', invF='Todos', lstF='Todos', invQ='', lstQ='', invStatus='Todos', invSort='recente', gastosTab='fixos', invSexo='Todos', gastosFQ='', gastosFSort='recente', relTab='performance', estoqueQ='', relMetricMes='count', relMetricSemana='count', relPlatPer='todos', calMes=(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))(new Date());
 try{ const s=localStorage.getItem(LS); if(s) S=JSON.parse(s); }catch(e){}
 if(!Array.isArray(S.lotes)) S.lotes=[];
+if(!Array.isArray(S.milhas)) S.milhas=[];
 let ultimoLote='';
 // Dashboard: 'ano' (sempre o corrente) ou 'life'. anoAberto: ano escolhido em Anos anteriores (null = a lista)
 let dashPer='ano', anoAberto=null;
@@ -556,7 +557,7 @@ function refreshAuth(){
 function endSession(msg){
   AUTH=null;
   localStorage.removeItem(AUTH_LS); localStorage.removeItem(LS);
-  S.inventario=[]; S.listagem=[]; S.gastos=[]; S.insumos=[]; S.lotes=[];
+  S.inventario=[]; S.listagem=[]; S.gastos=[]; S.insumos=[]; S.lotes=[]; S.milhas=[]; delete S.config.impostos;
   cm(); go('dashboard');
   if(msg) toast(msg,'warn',5000);
 }
@@ -719,7 +720,7 @@ async function syncFromSupabase(silent){
   setSyncUI('syncing','lendo');
   console.log('[sync] Iniciando sincronização...');
   try{
-    const [invRaw, lstRaw, gastosRaw, insumosRaw, cfgRaw, lotesRaw, membro] = await Promise.all([
+    const [invRaw, lstRaw, gastosRaw, insumosRaw, cfgRaw, lotesRaw, milhasRaw, membro] = await Promise.all([
       sbGet('inventario','select=*&order=created_at.asc,sku.asc'),
       sbGet('listagem','select=*&order=created_at.asc,id.asc'),
       sbGet('gastos','select=*&order=data.desc,id.asc'),
@@ -727,6 +728,7 @@ async function syncFromSupabase(silent){
       sbGet('config','select=*&order=chave.asc'),
       // lotes é opcional: se a tabela ainda não existir no Supabase, o resto do sync segue normal
       sbGet('lotes','select=*&order=id.asc').catch(e=>{ console.warn('[sync] lotes indisponível:', e.message); return null; }),
+      sbGet('milhas','select=*&order=data.asc,id.asc').catch(e=>{ console.warn('[sync] milhas indisponível:', e.message); return null; }),
       sbGet('members','select=app_user'),
     ]);
     if(!AUTH) return;   // saiu da conta enquanto lia
@@ -762,12 +764,12 @@ async function syncFromSupabase(silent){
       });
     }
 
-    const novoLotes = lotesRaw || S.lotes;
+    const novoLotes = lotesRaw || S.lotes, novoMilhas = milhasRaw || S.milhas;
 
-    const mudou = JSON.stringify([S.inventario,S.listagem,S.gastos,S.insumos,S.config,S.lotes])
-      !== JSON.stringify([novoInv,novoLst,novoGastos,novoInsumos,novoConfig,novoLotes]);
+    const mudou = JSON.stringify([S.inventario,S.listagem,S.gastos,S.insumos,S.config,S.lotes,S.milhas])
+      !== JSON.stringify([novoInv,novoLst,novoGastos,novoInsumos,novoConfig,novoLotes,novoMilhas]);
 
-    S.inventario=novoInv; S.listagem=novoLst; S.gastos=novoGastos; S.insumos=novoInsumos; S.config=novoConfig; S.lotes=novoLotes;
+    S.inventario=novoInv; S.listagem=novoLst; S.gastos=novoGastos; S.insumos=novoInsumos; S.config=novoConfig; S.lotes=novoLotes; S.milhas=novoMilhas;
     saveL();
 
     // Sync automático (silent) não deve interromper o usuário no meio de uma
@@ -1148,7 +1150,7 @@ function go(t){
   tab=t;
   // "Mais" tab: ativa quando estamos em gastos, relatorios ou config (filhos do drawer)
   document.querySelectorAll('.tab').forEach(el=>{
-    const inMais=['gastos','lotes','relatorios','calendario','anos','config'].includes(t);
+    const inMais=['gastos','lotes','relatorios','calendario','taxes','anos','config'].includes(t);
     if(el.dataset.tab==='mais') el.classList.toggle('active', inMais);
     else el.classList.toggle('active', el.dataset.tab===t);
   });
@@ -1169,6 +1171,8 @@ function openMaisDrawer(){
       ${item('relatorios','Relatórios','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-5"/></svg>')}
       <div class="drawer-sep"></div>
       ${item('calendario','Calendário','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>')}
+      <div class="drawer-sep"></div>
+      ${item('taxes','Taxes','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 14l6-6M9 8.5v.01M15 13.5v.01"/></svg>')}
       <div class="drawer-sep"></div>
       ${item('anos','Anos anteriores','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8v12h16V8"/><rect x="2.5" y="3.5" width="19" height="4.5" rx="1"/><path d="M9.5 12h5"/></svg>')}
       <div class="drawer-sep"></div>
@@ -1240,6 +1244,7 @@ function desenhar(){
   else if(tab==='calendario') c.innerHTML=renderCal();
   else if(tab==='lotes') c.innerHTML=renderLotes();
   else if(tab==='envios') c.innerHTML=renderEnvios();
+  else if(tab==='taxes') c.innerHTML=renderTaxes();
   else if(tab==='anos') c.innerHTML=anoAberto?renderAno(anoAberto):renderAnos();
   else c.innerHTML=renderCfg();
 }
@@ -1328,7 +1333,9 @@ function pecasPorAno(){
     const data=lt?lt.l.dataCompra:i.dataCompra, compra=anoDe(data,lt?lt.l:i), venda=v?anoDe(v.dataVenda,v):null;
     return {sku:i.sku, nome:i.nome, n:1, pago, semPreco:i.valorPago==null||i.valorPago==='', dataCompra:data||'',
       // Data de compra depois da venda é erro de digitação: conta no ano da venda
-      compra:venda&&venda<compra?venda:compra, venda, vendido:v?parseFloat(v.valorVendido)||0:0, emb:v?getEmbDe(v):0, dataVenda:v?v.dataVenda||'':''};
+      compra:venda&&venda<compra?venda:compra, venda, vendido:v?parseFloat(v.valorVendido)||0:0, emb:v?getEmbDe(v):0, dataVenda:v?v.dataVenda||'':'',
+      // Descontos da plataforma antes de cair na conta: só a tela Taxes usa. "vendido" já é sem eles
+      plat:v?v.plataforma||'':'', pgto:v?v.formaPgto||'':'', taxa:v?parseFloat(v.taxa)||0:0, frete:v?parseFloat(v.frete)||0:0, semTaxa:!v||v.taxa==null};
   });
   lotes.forEach(({l,pago,n})=>{
     const resto=(parseFloat(l.valorTotal)||0)-pago, faltam=Math.max(0,loteEfetivas(l)-n);
@@ -3371,6 +3378,245 @@ function renderCfg(){
 }
 async function addTag(k){ const el=document.getElementById('nt_'+k); if(!el||!el.value.trim()) return; const val=el.value.trim(); S.config[k].push(val); saveL(); render(); avisar(await pushConfig(),`"${val}" adicionado`); }
 async function rmTag(k,i){ const val=S.config[k][i]; S.config[k].splice(i,1); saveL(); render(); avisar(await pushConfig(),`"${val}" removido`,'warn'); }
+// ── TAXES ─────────────────────────────────────────────────
+// Estimativa de quanto separar pro imposto, não a declaração. Só o imposto que a LOJA acrescenta:
+// a conta da casa é feita com e sem o lucro da loja, e o que muda entre as duas é o imposto dela.
+// Números públicos de cada ano, por situação. O que for trocado na aba Ajustes fica em S.config.impostos (banco), nunca aqui.
+// f12/f22/f24: a partir de quanto começa cada faixa federal. scDed/scIni/scFaixa: dedução de SC, onde começa a cair e em quanto some.
+// milha: até 30/06; milha2: de 01/07 em diante (a IRS mudou no meio de 2026).
+const TAX_REGRAS={
+  2026:{ comum:{se:15.3,scBaixa:1.99,scLim:30000,scAlta:5.21,milha:72.5,milha2:76},
+    juntos:{ded:32200,f12:24800,f22:100800,f24:211400,scDed:30000,scIni:80000,scFaixa:110000},
+    solteiro:{ded:16100,f12:12400,f22:50400,f24:105700,scDed:15000,scIni:40000,scFaixa:55000} },
+  // SC pode baixar a alíquota de cima e a milha de 2027 ainda não tinha saído: ficam as de 2026 até alguém ajustar
+  2027:{ falta:'A milha e a alíquota de cima de SC ainda são as de 2026',
+    comum:{se:15.3,scBaixa:1.99,scLim:30000,scAlta:5.21,milha:76,milha2:76},
+    juntos:{ded:33200,f12:25600,f22:104050,f24:218250,scDed:30000,scIni:80000,scFaixa:110000},
+    solteiro:{ded:16600,f12:12800,f22:52025,f24:109125,scDed:15000,scIni:40000,scFaixa:55000} },
+};
+const TAX_PESSOAS=['Gigi','PV'];
+let taxAba='conta', taxAno=null;
+function taxCfg(){ const c=S.config.impostos||{}; return {anos:c.anos||{}, pessoas:c.pessoas||{}}; }
+function taxPessoa(plat){ const p=taxCfg().pessoas[plat]; return TAX_PESSOAS.includes(p)?p:TAX_PESSOAS[0]; }
+// Regras do ano já com os ajustes. Situação e renda valem pros anos seguintes até alguém mudar
+function taxRegras(ano, situacao){
+  const cfg=taxCfg().anos, meu=cfg[ano]||{};
+  const herda=k=>{ const a=Object.keys(cfg).filter(x=>x<=ano&&cfg[x][k]!=null).sort().pop(); return a?cfg[a][k]:null; };
+  const tem=Object.keys(TAX_REGRAS), base=tem.filter(a=>a<=ano).pop()||tem[0], T=TAX_REGRAS[base];
+  const sit=situacao||herda('situacao')||'juntos', padrao={...T.comum,...T[sit]};
+  const falta=base!==String(ano)?`Ainda não tenho os números de ${ano}: usei os de ${base}`:T.falta||'';
+  return {...padrao,...(sit===(meu.situacao||sit)?meu.ajustes:{}), situacao:sit, renda:herda('renda'), padrao, falta};
+}
+function taxFederal(tributavel, g){
+  const t=Math.max(0,tributavel), faixa=(de,ate,p)=>Math.max(0,Math.min(t,ate)-de)*p;
+  return faixa(0,g.f12,.10)+faixa(g.f12,g.f22,.12)+faixa(g.f22,g.f24,.22)+faixa(g.f24,Infinity,.24);
+}
+function taxSC(renda, g){
+  const corte=Math.min(1,Math.max(0,(renda-g.scIni)/g.scFaixa)), t=Math.max(0,renda-g.scDed*(1-corte));
+  return Math.min(t,g.scLim)*g.scBaixa/100+Math.max(0,t-g.scLim)*g.scAlta/100;
+}
+function taxImposto(lucro, g){
+  const l=Math.max(0,lucro), renda=g.renda||0;
+  const se=l*.9235*g.se/100, agi=renda+l-se/2;
+  // QBI: 20% do lucro do negócio não paga federal (limite: 20% da renda tributável). SC não aceita
+  const antes=Math.max(0,agi-g.ded), qbi=Math.min((l-se/2)*.2,antes*.2);
+  const fed=Math.max(0,taxFederal(antes-qbi,g)-taxFederal(renda-g.ded,g));
+  const sc=Math.max(0,taxSC(agi,g)-taxSC(renda,g));
+  return {se,fed,sc,total:se+fed+sc};
+}
+function taxMilhaValor(m, g){ return (parseFloat(m.milhas)||0)*(String(m.data).slice(5,7)>='07'?g.milha2:g.milha)/100; }
+// Venda paga direto pra vocês, fora da plataforma. Sem forma de pagamento, só o Marketplace conta
+function taxDireta(p){ return p.pgto?p.pgto!=='OnApp':/marketplace/i.test(p.plat); }
+function contaTaxes(ano){
+  const r=contaAno(ano), g=taxRegras(ano), soma=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+  const viagens=S.milhas.filter(m=>String(m.data).slice(0,4)===ano);
+  const c={r,g,viagens};
+  c.taxa=soma(r.vendido,p=>p.taxa); c.frete=soma(r.vendido,p=>p.frete);
+  c.gross=r.vendas+c.taxa+c.frete;
+  c.milhas=soma(viagens,m=>parseFloat(m.milhas)||0); c.descMilhas=soma(viagens,m=>taxMilhaValor(m,g));
+  c.base=r.lucro-c.descMilhas;
+  c.imp=taxImposto(c.base,g);
+  c.net=r.lucro-c.imp.total;   // milha abate imposto, mas não é dinheiro que saiu
+  c.semTaxa=r.vendido.filter(p=>!taxDireta(p)&&p.semTaxa).length;
+  c.diretas=r.vendido.filter(taxDireta);
+  return c;
+}
+function renderTaxes(){
+  const anos=anosComDados(); S.milhas.forEach(m=>{ const a=String(m.data).slice(0,4); if(!anos.includes(a)) anos.push(a); });
+  anos.sort().reverse();
+  if(!anos.includes(taxAno)) taxAno=anoAtual();
+  const aba=(k,i,l)=>`<button class="chip ${taxAba===k?'active':''}" onclick="taxAba='${k}';render()">${ico(i)}${l}</button>`;
+  return `
+    <div class="frow fit" style="margin-bottom:14px">${aba('conta','money','Conta')}${aba('milhas','pin','Milhas')}${aba('ajustes','pencil','Ajustes')}</div>
+    ${anos.length>1?`<div class="frow">${anos.map(a=>`<button class="chip ${a===taxAno?'active':''}" onclick="taxAno='${a}';render()">${a}</button>`).join('')}</div>`:''}
+    ${taxAba==='milhas'?renderTaxMilhas():taxAba==='ajustes'?renderTaxAjustes():renderTaxConta()}`;
+}
+function taxLinha(l,sub,v,cls,on,tot){ return `<div class="ln ${tot?'tot':''} ${on?'toca':''}" ${on||''}><div><div class="l">${l}</div>${sub?`<div class="msub">${sub}</div>`:''}</div><span class="v ${cls||''}">${v}</span>${on?ico('chev'):'<i></i>'}</div>`; }
+function renderTaxConta(){
+  const ano=taxAno, c=contaTaxes(ano), {r,g,imp}=c, abre=listasAno(r,ano,'Estoque'), linha=taxLinha, sinal=v=>v>=0?'pos':'neg';
+  const cem=r.vendas>0?imp.total/r.vendas*100:0, pctLucro=c.base>0?imp.total/c.base*100:0;
+  const semPreco=r.vendido.filter(p=>p.semPreco).length, prox=Number(ano)+1;
+  const lista=(k,title,items)=>{
+    if(!items.length) return '';
+    window.__relCache['tax_'+k]={title,subtitle:fm(items.reduce((s,p)=>s+p.vendido,0)),n:items.length,un:['peça','peças'],
+      items:[...items].sort((a,b)=>b.dataVenda.localeCompare(a.dataVenda)),renderItem:p=>linhaPecaAno(p,'vendido')};
+    return `onclick="openRelList('tax_${k}')"`;
+  };
+  const pessoas=TAX_PESSOAS.map(nome=>{
+    const ps=r.vendido.filter(p=>taxPessoa(p.plat)===nome), plats={};
+    ps.forEach(p=>{ const k=p.plat||'Sem plataforma'; plats[k]=(plats[k]||0)+p.vendido+p.taxa+p.frete; });
+    return {nome,ps,plats:Object.entries(plats).sort((a,b)=>b[1]-a[1]),tot:ps.reduce((s,p)=>s+p.vendido+p.taxa+p.frete,0)};
+  }).filter(p=>p.ps.length);
+  const totDir=c.diretas.reduce((s,p)=>s+p.vendido,0);
+  const avisos=[
+    g.renda==null?'Falta dizer a renda da casa em Ajustes: sem ela, o imposto sai baixo demais':'',
+    semPreco?`${pecasTxt(semPreco)} ${semPreco===1?'vendida':'vendidas'} sem valor pago: o lucro e o imposto estão maiores do que deveriam`:'',
+    g.falta||'',
+  ].filter(Boolean);
+  return `
+    ${avisos.map(a=>`<div class="notice">${a}</div>`).join('')}
+    <div class="mgrid">
+      <div class="metric hero"><div class="mlbl">Separar pro imposto</div><div class="mval">${fm(imp.total)}</div><div class="msub">${pctLucro.toFixed(0)}% do lucro</div></div>
+      <div class="metric hero"><div class="mlbl">Net de ${ano}</div><div class="mval ${sinal(c.net)}">${fm(c.net)}</div><div class="msub">Lucro já sem o imposto</div></div>
+    </div>
+    ${cem?`<p class="nota" style="margin-bottom:12px">De cada $100 que cair na conta, separe <b>${fm(cem)}</b></p>`:''}
+    <p class="stitle">Do gross ao lucro</p>
+    <div class="card conta">
+      ${linha('Gross',c.semTaxa?`${c.semTaxa===1?'1 venda':c.semTaxa+' vendas'} sem taxa lançada`:'O que os compradores pagaram',fm(c.gross))}
+      ${linha('Taxas das plataformas','','− '+fm(c.taxa),'neg')}
+      ${linha('Frete descontado','','− '+fm(c.frete),'neg')}
+      ${linha('Caiu na conta',pecasTxt(r.vendido.length),fm(r.vendas),'',abre.vendas)}
+      ${linha('Custo das peças vendidas','','− '+fm(r.custo),'neg',abre.custo)}
+      ${linha('Custos fixos','','− '+fm(r.totFixos),'neg',abre.fixos)}
+      ${linha('Insumos comprados','','− '+fm(r.totInsumos),'neg',abre.insumos)}
+      ${linha('Lucro do ano','',fm(r.lucro),sinal(r.lucro),'',true)}
+    </div>
+    <p class="stitle">Imposto estimado</p>
+    <div class="card conta">
+      ${linha('Lucro do ano','',fm(r.lucro))}
+      ${linha('Milhas da loja',c.milhas.toLocaleString('pt-BR')+' milhas','− '+fm(c.descMilhas),'neg',`onclick="taxAba='milhas';render();window.scrollTo(0,0)"`)}
+      ${linha('Lucro que paga imposto','',fm(c.base),sinal(c.base))}
+      ${linha('Self-employment','Social Security e Medicare',fm(imp.se))}
+      ${linha('Federal','',fm(imp.fed))}
+      ${linha('Carolina do Sul','',fm(imp.sc))}
+      ${linha('Total','',fm(imp.total),'','',true)}
+    </div>
+    ${pessoas.length?`<p class="stitle">Gross por pessoa</p>
+    <div class="card conta">
+      ${pessoas.map(p=>linha(p.nome,p.plats.map(([k,v])=>`${esc(k)} ${fm(v)}`).join(' · '),fm(p.tot),'',lista('p_'+p.nome,'Vendas · '+p.nome,p.ps))).join('')}
+    </div>`:''}
+    <p class="stitle">Vendas em pessoa</p>
+    <div class="card conta">
+      ${linha('Pagas direto, fora da plataforma',pecasTxt(c.diretas.length),fm(totDir),'',lista('dir','Vendas em pessoa',c.diretas))}
+    </div>
+    <p class="nota" style="text-align:left">Nessas vendas ninguém recolheu sales tax por vocês. Confirme com um contador se precisam de retail license em SC. Esse sales tax não está no imposto acima.</p>
+    <p class="nota" style="text-align:left">Estimativa só da loja: as outras rendas da casa têm o imposto delas. Parcelas federais de ${ano}: 15/04, 15/06, 15/09 e 15/01/${String(prox).slice(2)} (se cair em fim de semana ou feriado, passa pro próximo dia útil).</p>`;
+}
+// ── Milhas ──
+function renderTaxMilhas(){
+  const c=contaTaxes(taxAno), vs=[...c.viagens].sort((a,b)=>b.data.localeCompare(a.data)||String(b.id).localeCompare(String(a.id)));
+  const cts=v=>String(v).replace('.',',')+'¢';
+  return `
+    <div class="mgrid">
+      <div class="metric"><div class="mlbl">Milhas em ${taxAno}</div><div class="mval">${c.milhas.toLocaleString('pt-BR')}</div></div>
+      <div class="metric"><div class="mlbl">Abate do lucro</div><div class="mval">${fm(c.descMilhas)}</div></div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-bottom:12px" onclick="openMilhaModal()">+ Lançar viagem</button>
+    ${vs.length?`<div class="card" style="padding:0 14px">${vs.map(m=>`
+      <div class="irow"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div style="flex:1;min-width:0"><div class="iname">${esc(m.motivo)}</div><div class="isub"><span>${fd(m.data)}</span><span>${(parseFloat(m.milhas)||0).toLocaleString('pt-BR')} mi</span><span>${fm(taxMilhaValor(m,c.g))}</span></div></div>
+        <div class="acts">
+          <button class="btn ibtn" onclick="openMilhaModal('${esc(m.id)}')" aria-label="Editar">${ico('pencil',19)}</button>
+          <button class="btn ibtn btn-danger" onclick="delMilha('${esc(m.id)}')" aria-label="Excluir">${ico('trash',19)}</button>
+        </div></div></div>`).join('')}</div>`
+    :`<div class="empty">${ico('pin',28)}<br>Nenhuma viagem em ${taxAno}</div>`}
+    <p class="nota">${c.g.milha===c.g.milha2?`${cts(c.g.milha)} por milha`:`${cts(c.g.milha)} por milha até 30/06 e ${cts(c.g.milha2)} a partir de 01/07`}.<br>Só viagens da loja: garimpo, correio, entrega. As do app de delivery ficam fora.</p>`;
+}
+function openMilhaModal(id){
+  const e=id?S.milhas.find(m=>m.id===id):null;
+  document.getElementById('mc').innerHTML=`
+    <div class="mbg" onclick="if(event.target===this)fecharModal()">
+      <div class="modal">
+        <div class="mhdr"><h2>${e?'Editar viagem':'Nova viagem'}</h2><button class="fechar" onclick="fecharModal()">Fechar</button></div>
+        <label>Para onde e por quê</label>
+        <div class="ifield"><input id="m_motivo" value="${e?esc(e.motivo):''}" placeholder="Ex: Goodwill, garimpo"/>${iclear('m_motivo')}</div>
+        <div class="form-row">
+          <div><label>Milhas (ida e volta)</label><input type="number" inputmode="decimal" id="m_milhas" value="${e?e.milhas:''}" placeholder="0.0" step="0.1" min="0"/></div>
+          <div><label>Data</label><input type="date" id="m_data" value="${e?e.data:hojeISO()}"/></div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;margin-top:4px" onclick="saveMilha('${e?esc(e.id):''}')">Salvar</button>
+      </div>
+    </div>`;
+}
+async function saveMilha(id){
+  const motivo=document.getElementById('m_motivo').value.trim(), data=document.getElementById('m_data').value;
+  const milhas=parseFloat(document.getElementById('m_milhas').value);
+  if(!motivo){ toast('Diga para onde e por quê: a IRS pede o motivo','error'); return; }
+  if(!(milhas>0)){ toast('Informe as milhas','error'); return; }
+  if(!data){ toast('Informe a data','error'); return; }
+  const m={id:id||('M-'+Date.now()),data,motivo,milhas};
+  S.milhas=S.milhas.filter(x=>x.id!==m.id); S.milhas.push(m);
+  taxAno=data.slice(0,4);
+  saveL(); const res=pushUpsert('milhas',m); cm(); render();
+  avisar(await res,id?'Viagem atualizada':'Viagem lançada');
+}
+async function delMilha(id){
+  if(!confirm('Remover viagem?')) return;
+  S.milhas=S.milhas.filter(m=>m.id!==id);
+  saveL(); const res=pushDelete('milhas',id); render();
+  avisar(await res,'Viagem removida','warn');
+}
+// ── Ajustes ──
+const TAX_CAMPOS=[
+  ['Federal',[['ded','Dedução padrão ($)'],['f12','Faixa de 12% começa em ($)'],['f22','Faixa de 22% começa em ($)'],['f24','Faixa de 24% começa em ($)'],['se','Self-employment (%)']]],
+  ['Carolina do Sul',[['scBaixa','Alíquota de baixo (%)'],['scAlta','Alíquota de cima (%)'],['scLim','A de cima começa em ($)'],['scDed','Dedução ($)'],['scIni','Dedução começa a cair em ($)'],['scFaixa','E some depois de mais ($)']]],
+  ['Milha',[['milha','Até 30/06 (¢)'],['milha2','Desde 01/07 (¢)']]],
+];
+function renderTaxAjustes(){
+  const g=taxRegras(taxAno), plats=[...new Set([...S.config.plataformas,...S.listagem.filter(l=>l.status==='Vendido'&&l.plataforma).map(l=>l.plataforma)])];
+  return `
+    <p class="stitle">A casa em ${taxAno}</p>
+    <div class="card">
+      <label>Declaração</label>
+      <select id="tx_sit" onchange="taxTrocaSituacao(this.value)"><option value="juntos" ${g.situacao==='juntos'?'selected':''}>Casados, juntos</option><option value="solteiro" ${g.situacao==='solteiro'?'selected':''}>Solteiro ou casados, separados</option></select>
+      <label>Outras rendas no ano, sem a loja ($)</label>
+      <input type="number" inputmode="decimal" id="tx_renda" value="${g.renda??''}" placeholder="Ex: 50000" min="0" step="1"/>
+      <p class="msub">Salários e trabalhos por conta própria, somando a casa. Só define a faixa do imposto.</p>
+    </div>
+    <p class="stitle">Em nome de quem</p>
+    <div class="card">
+      ${plats.map((p,i)=>`<div style="display:flex;align-items:center;gap:10px"><span style="flex:1;min-width:0;font-size:14px;font-weight:500;margin-bottom:10px">${esc(p)}</span><select class="tx-plat" data-plat="${esc(p)}" aria-label="${esc(p)}" style="width:110px">${TAX_PESSOAS.map(n=>`<option ${taxPessoa(p)===n?'selected':''}>${n}</option>`).join('')}</select></div>`).join('')}
+    </div>
+    <p class="stitle">Números de ${taxAno}</p>
+    <div class="card">
+      ${TAX_CAMPOS.map(([t,cs])=>`<p style="font-size:14px;font-weight:600;margin:4px 0 8px">${t}</p><div class="form-row" style="align-items:end">${cs.map(([k,l])=>`<div><label>${l}</label><input type="number" inputmode="decimal" id="tx_${k}" value="${g[k]}" min="0" step="any"/></div>`).join('')}</div>`).join('')}
+      <p class="msub">Só mexa quando a lei mudar. Campo vazio volta ao número original.</p>
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="saveTaxAjustes()">Salvar ajustes</button>`;
+}
+// Trocar a situação troca as faixas na tela; só vale depois de salvar
+function taxTrocaSituacao(sit){ const g=taxRegras(taxAno,sit); TAX_CAMPOS.forEach(([,cs])=>cs.forEach(([k])=>{ document.getElementById('tx_'+k).value=g[k]; })); }
+async function saveTaxAjustes(){
+  const situacao=document.getElementById('tx_sit').value, padrao=taxRegras(taxAno,situacao).padrao, ajustes={};
+  for(const [,cs] of TAX_CAMPOS) for(const [k] of cs){
+    const t=document.getElementById('tx_'+k).value, v=parseFloat(t);
+    if(t!==''&&!(v>=0)){ toast('Confira os números: não pode ser negativo','error'); return; }
+    if(t!==''&&v!==padrao[k]) ajustes[k]=v;
+  }
+  const f={...padrao,...ajustes};
+  if(!(f.f12<f.f22&&f.f22<f.f24)){ toast('As faixas federais precisam estar em ordem crescente','error'); return; }
+  if(!(f.scFaixa>0)){ toast('Em SC, "E some depois de mais" precisa ser maior que zero','error'); return; }
+  const r=parseFloat(document.getElementById('tx_renda').value), cfg=taxCfg(), pessoas={...cfg.pessoas};
+  if(r<0){ toast('A renda não pode ser negativa','error'); return; }
+  document.querySelectorAll('.tx-plat').forEach(s=>{ pessoas[s.dataset.plat]=s.value; });
+  S.config.impostos={anos:{...cfg.anos,[taxAno]:{situacao,renda:isNaN(r)?null:r,ajustes}},pessoas};
+  saveL();
+  // Só esta linha da config: as outras listas não mudaram
+  const res=pushUpsert('config',[{chave:'impostos',valores:JSON.stringify(S.config.impostos)}]);
+  taxAba='conta'; render(); window.scrollTo(0,0);
+  avisar(await res,'Ajustes salvos');
+}
+
 // ── AUTOCOMPLETE ──────────────────────────────────────────
 let acSelected=-1;
 function buildAC(inputId, dropId, hiddenId){
@@ -3710,6 +3956,11 @@ function openLstModal(item){
         <label>Data da venda</label>
         <input type="date" id="l_dvnd" value="${e?e.dataVenda||'':''}"/>
         <div id="l_emb_wrap" style="display:${e&&e.status==='Vendido'?'block':'none'}">
+          <div class="form-row">
+            <div><label>Taxa da plataforma ($)</label><input type="number" id="l_taxa" value="${e?e.taxa??'':''}" placeholder="Opcional" step="0.01" min="0"/></div>
+            <div><label>Frete descontado ($)</label><input type="number" id="l_frete" value="${e?e.frete??'':''}" placeholder="Opcional" step="0.01" min="0"/></div>
+          </div>
+          <div style="font-size:11px;color:var(--text2);margin-top:-6px;margin-bottom:10px">Só o que a plataforma tirou antes. O valor vendido continua sendo o que caiu na conta</div>
           <label>Embalagens usadas</label>
           <div id="l_embs_list"></div>
           <button type="button" class="btn btn-sm" style="width:100%;margin-bottom:10px" onclick="addEmbRow()">+ Adicionar embalagem</button>
@@ -3792,6 +4043,8 @@ function toggleEmbField(){
   else if(st!=='Vendido'&&dv.dataset.auto&&dv.value===dv.dataset.auto){ dv.value=''; delete dv.dataset.auto; }
 }
 function openLstModalObj(l){ openLstModal(l); }
+// Vazio fica null (não lançado), diferente de 0 (não teve)
+function desconto(id){ const v=parseFloat(document.getElementById(id).value); return isNaN(v)?null:Math.abs(v); }
 async function saveLst(editId){
   const sku=document.getElementById('l_sku_val').value;
   if(!sku){ toast('Selecione um item','error'); return; }
@@ -3853,6 +4106,8 @@ async function saveLst(editId){
     valorVendido:document.getElementById('l_vvnd').value,
     dataVenda:document.getElementById('l_dvnd').value,
     formaPgto:document.getElementById('l_pgto').value,
+    taxa: status==='Vendido' ? desconto('l_taxa') : null,
+    frete: status==='Vendido' ? desconto('l_frete') : null,
     status,
     embalagens: status==='Vendido' ? newEmbs : [],
     custoEmbalagem: status==='Vendido' ? custoTotalEmb : 0,
@@ -4014,7 +4269,7 @@ function openItemDetail(sku){
 
 function dupLst(l){
   // Open listing modal pre-filled with same item but blank id, blank platform, status=Ativo
-  const dup={...l, id:'', plataforma:'', status:'Ativo', valorVendido:'', dataVenda:'', formaPgto:'',
+  const dup={...l, id:'', plataforma:'', status:'Ativo', valorVendido:'', dataVenda:'', formaPgto:'', taxa:null, frete:null,
     trackingCode:'', enviado:false, embalagens:[], embalagemId:'', custoEmbalagem:0};
   openLstModal(dup);
 }
