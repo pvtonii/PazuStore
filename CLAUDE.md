@@ -33,7 +33,7 @@ let S = {
   insumos:    [],   // embalagens/materiais consumíveis (chave: id)
   lotes:      [],   // compras em lote: valorTotal ÷ qtdPecas = custo fixo por peça (chave: id)
   milhas:     [],   // viagens da loja, para o imposto (chave: id)
-  config: { categorias, locaisCompra, estadosCompra, statusVenda, plataformas, formasPgto, statusItem, impostos }
+  config: { categorias, locaisCompra, estadosCompra, statusVenda, plataformas, formasPgto, statusItem, impostos, recorrentes }
 }
 ```
 
@@ -70,7 +70,7 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 - **Lotes** (menu Mais): compra de N peças por um valor total; custo por peça fixo (total ÷ qtd), peça não lançada (defeito/uso próprio) só deixa o lote incompleto. Editar o lote regrava `valorPago` das peças via PATCH. No Dashboard, o lote entra no custo de mercadoria pelo valorTotal inteiro desde a criação
 - **Calendário** (menu Mais): vendas por dia; a barra no topo mostra as peças compradas naquele mês (por `pecasPorAno`, lote pela data do lote) e quantas delas já foram vendidas, em qualquer mês; o toque abre a lista (em estoque primeiro, vendidas apagadas no fim)
 - **Taxes** (menu Mais, `renderTaxes`/`contaTaxes`; abre na lista de anos, `taxAno` null): estimativa do imposto que a loja acrescenta (conta da casa com e sem o lucro da loja). Parte do "Lucro do ano" de `contaAno` menos as milhas e o lucro das peças pessoais (`localCompra` "Próprio", `taxPagaImposto`; exceções em `config.impostos.proprio`). O total de taxa/frete por plataforma (`impostos.anos[ano].taxas`) vale no lugar da soma das vendas. `valorVendido` é o que CAIU na conta; `listagem.taxa`/`frete` são o que a plataforma descontou antes, só somam no gross e nunca mexem no lucro (null = não lançado). Números da lei por ano em `TAX_REGRAS` (somar o ano novo quando sair); renda, situação, ajustes e plataforma→pessoa ficam em `config.impostos`, no banco: **nunca colocar renda real no código**
-- **Gastos**: custos fixos únicos + insumos com controle de estoque e média ponderada de custo
+- **Gastos**: custos fixos únicos + insumos com controle de estoque e média ponderada de custo. Gasto que repete todo mês fica em `config.recorrentes` e é lançado por `lancarRecorrentes()` depois de um sync que deu certo, com id `G-<regra>-AAAA-MM` (dois aparelhos não duplicam)
 - **Relatórios**: performance, padrões por categoria/sexo/plataforma/local, sazonalidade, retornáveis
 - **Config**: listas configuráveis sincronizadas com Supabase
 
@@ -95,6 +95,7 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 
 - **Publicar exige subir `APP_VERSION`** (só número, nesse formato exato): `checarVersao()` lê esse valor no `index.html` do ar e, se for maior, obriga quem está com o app aberto a atualizar
 
+- `overscroll-behavior-y:none` só no `html`, nunca no `body` (trava o mouse/trackpad)
 - `:hover` só dentro de `@media(hover:hover)`: no iPhone o toque deixa a cor presa. Resposta ao toque é `:active`
 - Ícone é sempre `ico('nome', tamanho)` (traço, cor do texto), nunca emoji. Status de peça/anúncio é `etq()` (etiqueta). Cores só pelas variáveis do `:root` (os nomes `--pink-*` são históricos: hoje são o verde da marca)
 
@@ -114,4 +115,4 @@ Sem build, sem `npm install`, sem servidor necessário.
 
 ## Versão atual
 
-`APP_VERSION = '77'` (definido no JS, exibido em Configurações)
+`APP_VERSION = '78'` (definido no JS, exibido em Configurações)

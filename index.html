@@ -34,7 +34,8 @@
   --nav-h:60px;
 }
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent;}
-html{overflow-x:hidden;touch-action:manipulation;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;}
+/* Sem o puxão elástico no topo e no fim. Só no html: no body também, o mouse e o trackpad param de rolar (v27) */
+html{overscroll-behavior-y:none;overflow-x:hidden;touch-action:manipulation;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;}
 body{margin:0;overflow-x:hidden;background:var(--bg2);}
 body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden;}
 #app{max-width:480px;margin:0 auto;background:var(--bg2);overflow-x:hidden;}
@@ -332,6 +333,7 @@ body.no-auth .content{padding:0;}
 .ac-item .ac-name{font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
 .ac-item .ac-sku{font-size:11px;color:var(--text2);font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .notice{background:var(--amber-50);border:1px solid var(--amber-100);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--amber-800);margin-bottom:14px;}
+.notice.toca{display:flex;align-items:center;gap:8px;cursor:pointer;}.notice.toca>div{flex:1;min-width:0;}.notice.toca:active{background:var(--amber-100);}
 /* clickable week rows */
 .wk-row{cursor:pointer;transition:background .12s;margin:0 -14px;padding-left:14px;padding-right:14px;}
 @media(hover:hover){.wk-row:hover{background:var(--pink-50);}}
@@ -411,7 +413,7 @@ document.addEventListener('touchmove', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '77';
+const APP_VERSION = '78';
 const APP_VERSION_DATE = '2026-12-28';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
@@ -557,7 +559,7 @@ function refreshAuth(){
 function endSession(msg){
   AUTH=null;
   localStorage.removeItem(AUTH_LS); localStorage.removeItem(LS);
-  S.inventario=[]; S.listagem=[]; S.gastos=[]; S.insumos=[]; S.lotes=[]; S.milhas=[]; delete S.config.impostos;
+  S.inventario=[]; S.listagem=[]; S.gastos=[]; S.insumos=[]; S.lotes=[]; S.milhas=[]; delete S.config.impostos; delete S.config.recorrentes;
   cm(); go('dashboard');
   if(msg) toast(msg,'warn',5000);
 }
@@ -780,6 +782,7 @@ async function syncFromSupabase(silent){
     if(mudou && !modalAberto && !editandoInput) render();
 
     setSyncUI('ok','sincronizado');
+    lancarRecorrentes();
     console.log('[sync] Concluído com sucesso', {mudou});
   }catch(e){
     if(!AUTH) return;
@@ -2172,6 +2175,7 @@ function renderGastosFixos(){
         <option value="az" ${gastosFSort==='az'?'selected':''}>A → Z</option>
       </select>
     </div>
+    ${filtrando?'':renderRecorrentes()}
     ${gastos.length===0?`<div class="empty">${filtrando?'Nenhum custo encontrado com esse filtro':'Nenhum custo fixo registrado'}</div>`:`
     <div class="card" style="padding:0 14px">
       ${gastos.map(g=>`
@@ -2469,8 +2473,85 @@ async function saveCompraInsumo(insumoId){
   avisar(await pushUpsert('gastos',gasto),`Compra registrada: ${qtd} ${insumo.nome}`);
 }
 
+// ── GASTO QUE REPETE TODO MÊS ─────────────────────────────
+// S.config.recorrentes: [{id,item,valor,dia,ultimo:'AAAA-MM',origem}]. ultimo = último mês já lançado.
+// Quem lança é o app, logo depois de um sync que deu certo (a lista está fresca). O id do gasto sai da regra e do mês:
+// dois aparelhos abertos juntos gravam a mesma linha, nunca duas. Apagar um mês não faz ele voltar
+function recorrentes(){ return Array.isArray(S.config.recorrentes)?S.config.recorrentes:[]; }
+function pushRecorrentes(lista){ S.config.recorrentes=lista; saveL(); return pushUpsert('config',[{chave:'recorrentes',valores:JSON.stringify(lista)}]); }
+function recorrenteDe(gastoId){ return recorrentes().find(r=>r.origem===gastoId||String(gastoId).startsWith(`G-${r.id}-`)); }
+function mesSeguinte(m){ const [a,n]=m.split('-').map(Number); return n===12?`${a+1}-01`:`${a}-${String(n+1).padStart(2,'0')}`; }
+// Dia 31 em mês curto cai no último dia
+function diaNoMes(m, dia){ const [a,n]=m.split('-').map(Number); return `${m}-${String(Math.min(dia,new Date(a,n,0).getDate())).padStart(2,'0')}`; }
+function proximoRecorrente(r){ return diaNoMes(mesSeguinte(r.ultimo),r.dia); }
+function lancarRecorrentes(){
+  const hoje=hojeISO(), novos=[];
+  const lista=recorrentes().map(r=>{
+    r={...r};
+    while(proximoRecorrente(r)<=hoje){
+      const data=proximoRecorrente(r); r.ultimo=data.slice(0,7);
+      novos.push({id:`G-${r.id}-${r.ultimo}`,item:r.item,valor:r.valor,data,categoria:'fixo'});
+    }
+    return r;
+  });
+  if(!novos.length) return null;
+  const ids=new Set(novos.map(g=>g.id));
+  S.gastos=[...S.gastos.filter(g=>!ids.has(g.id)),...novos];
+  novos.forEach(g=>pushUpsert('gastos',g));
+  const res=pushRecorrentes(lista);
+  // Não redesenha por cima de quem está digitando; a tela pega na próxima vez
+  const at=document.activeElement;
+  if(!document.getElementById('mc').innerHTML.trim()&&!(at&&['INPUT','SELECT','TEXTAREA'].includes(at.tagName))) render();
+  res.then(x=>avisar(x,novos.length===1?`"${novos[0].item}" lançado (todo mês)`:`${novos.length} gastos de todo mês lançados`));
+  return res;
+}
+function renderRecorrentes(){
+  const l=recorrentes(); if(!l.length) return '';
+  return `<p class="stitle">Todo mês</p>
+    <div class="card" style="padding:0 14px">${l.map(r=>`
+      <div class="irow"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div style="flex:1;min-width:0"><div class="iname">${esc(r.item)}</div><div class="isub"><span>${fm(r.valor)}</span><span>Próximo: ${fd(proximoRecorrente(r))}</span></div></div>
+        <div class="acts">
+          <button class="btn ibtn" onclick="openRecorrenteModal('${esc(r.id)}')" aria-label="Editar">${ico('pencil',19)}</button>
+          <button class="btn ibtn btn-danger" onclick="delRecorrente('${esc(r.id)}')" aria-label="Parar">${ico('trash',19)}</button>
+        </div></div></div>`).join('')}</div>
+    <p class="stitle">Lançados</p>`;
+}
+function openRecorrenteModal(id){
+  const r=recorrentes().find(x=>x.id===id); if(!r) return;
+  document.getElementById('mc').innerHTML=`
+    <div class="mbg" onclick="if(event.target===this)fecharModal()">
+      <div class="modal">
+        <div class="mhdr"><h2>Gasto de todo mês</h2><button class="fechar" onclick="fecharModal()">Fechar</button></div>
+        <label>Item / Descrição</label>
+        <div class="ifield"><input id="r_item" value="${esc(r.item)}"/>${iclear('r_item')}</div>
+        <div class="form-row">
+          <div><label>Valor ($)</label><input type="number" inputmode="decimal" id="r_valor" value="${esc(r.valor)}" step="0.01" min="0"/></div>
+          <div><label>Dia do mês</label><input type="number" inputmode="numeric" id="r_dia" value="${r.dia}" step="1" min="1" max="31"/></div>
+        </div>
+        <p class="msub" style="margin-bottom:10px">Vale para os próximos. Os já lançados não mudam.</p>
+        <button class="btn btn-primary" style="width:100%" onclick="saveRecorrente('${esc(r.id)}')">Salvar</button>
+      </div>
+    </div>`;
+}
+async function saveRecorrente(id){
+  const item=document.getElementById('r_item').value.trim(), valor=document.getElementById('r_valor').value, dia=parseInt(document.getElementById('r_dia').value);
+  if(!item){ toast('Descrição é obrigatória','error'); return; }
+  if(!(parseFloat(valor)>0)){ toast('Informe o valor','error'); return; }
+  if(!(dia>=1&&dia<=31)){ toast('O dia vai de 1 a 31','error'); return; }
+  let res=pushRecorrentes(recorrentes().map(r=>r.id===id?{...r,item,valor,dia}:r));
+  cm(); render(); res=lancarRecorrentes()||res;
+  avisar(await res,`"${item}" atualizado`);
+}
+async function delRecorrente(id){
+  const r=recorrentes().find(x=>x.id===id); if(!r) return;
+  if(!confirm(`Parar de lançar "${r.item}" todo mês?\n\nOs meses já lançados continuam nos gastos.`)) return;
+  const res=pushRecorrentes(recorrentes().filter(x=>x.id!==id)); render();
+  avisar(await res,`"${r.item}" não se repete mais`,'warn');
+}
+
 function openGastoModal(item){
-  const e=(item&&typeof item==='object')?item:null;
+  const e=(item&&typeof item==='object')?item:null, rec=e&&recorrenteDe(e.id);
   document.getElementById('mc').innerHTML=`
     <div class="mbg" onclick="if(event.target===this)fecharModal()">
       <div class="modal">
@@ -2481,7 +2562,9 @@ function openGastoModal(item){
           <div><label>Valor ($)</label><input type="number" id="g_valor" value="${e?e.valor||'':''}" placeholder="0.00" step="0.01"/></div>
           <div><label>Data</label><input type="date" id="g_data" value="${e?e.data||'':''}"/></div>
         </div>
-        <div style="font-size:11px;color:var(--text2);margin-bottom:10px">${ico('bulb')} Custos fixos são compras únicas (etiquetadora, estantes, caixas de armazenamento, etc.). Para embalagens e materiais consumíveis, use a aba <b>Insumos</b>.</div>
+        ${rec?`<p class="msub" style="margin-bottom:10px">Este gasto se repete todo mês. Aqui muda só este lançamento; para os próximos, use a lista "Todo mês".</p>`:`<label>Repetir</label>
+        <select id="g_rep"><option value="">Não repete</option><option value="mes">Todo mês, no mesmo dia</option></select>`}
+        <div style="font-size:11px;color:var(--text2);margin-bottom:10px">${ico('bulb')} Custos fixos são compras únicas (etiquetadora, estantes, caixas de armazenamento, etc.) e mensalidades. Para embalagens e materiais consumíveis, use a aba <b>Insumos</b>.</div>
         <button class="btn btn-primary" style="width:100%;margin-top:4px" onclick="saveGasto('${e?e.id:''}')">Salvar</button>
       </div>
     </div>`;
@@ -2490,6 +2573,9 @@ function openGastoModal(item){
 async function saveGasto(editId){
   const item=document.getElementById('g_item').value.trim();
   if(!item){ toast('Descrição é obrigatória','error'); return; }
+  const repete=document.getElementById('g_rep')?.value==='mes';
+  if(repete&&!document.getElementById('g_data').value){ toast('Informe a data: é o dia em que vai se repetir','error'); return; }
+  if(repete&&!(parseFloat(document.getElementById('g_valor').value)>0)){ toast('Informe o valor','error'); return; }
   // Preservar dados extras se for edição (ex: insumoId)
   const existing = editId ? S.gastos.find(g=>g.id===editId) : null;
   const gasto={
@@ -2506,8 +2592,17 @@ async function saveGasto(editId){
   } else {
     S.gastos.push(gasto);
   }
-  saveL(); cm(); render();
-  avisar(await pushUpsert('gastos',gasto),editId?`"${item}" atualizado`:`Custo "${item}" registrado`);
+  saveL(); cm();
+  let res=pushUpsert('gastos',gasto);
+  if(repete){
+    // O nome perde o mês ("Mensalidade eBay Dezembro"): em janeiro ele estaria errado
+    const nome=item.replace(/\s*[-–·]?\s*\b(janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/ig,'').trim()||item;
+    res=pushRecorrentes([...recorrentes(),{id:'R'+Date.now(),item:nome,valor:gasto.valor,dia:Number(gasto.data.slice(8,10)),ultimo:gasto.data.slice(0,7),origem:gasto.id}]);
+    // Data de meses atrás: lança já os que faltam até hoje
+    res=lancarRecorrentes()||res;
+  }
+  render();
+  avisar(await res,editId?`"${item}" atualizado`:`Custo "${item}" registrado`);
 }
 
 async function delGasto(id){
@@ -3480,7 +3575,7 @@ function taxLinha(l,sub,v,cls,on,tot){ return `<div class="ln ${tot?'tot':''} ${
 function renderTaxConta(){
   const ano=taxAno, c=contaTaxes(ano), {r,g,imp}=c, abre=listasAno(r,ano,'Estoque'), linha=taxLinha, sinal=v=>v>=0?'pos':'neg';
   const cem=r.vendas>0?imp.total/r.vendas*100:0, pctLucro=c.base>0?imp.total/c.base*100:0;
-  const semPreco=r.vendido.filter(p=>p.semPreco&&taxPagaImposto(p)).length, prox=Number(ano)+1;
+  const prox=Number(ano)+1;
   const lista=(k,title,items)=>{
     if(!items.length) return '';
     window.__relCache['tax_'+k]={title,subtitle:fm(items.reduce((s,p)=>s+p.vendido,0)),n:items.length,un:['peça','peças'],
@@ -3494,11 +3589,13 @@ function renderTaxConta(){
   const totDir=c.diretas.reduce((s,p)=>s+p.vendido,0);
   const avisos=[
     g.renda==null?'Falta dizer a renda da casa em Ajustes: sem ela, o imposto sai baixo demais':'',
-    semPreco?`${pecasTxt(semPreco)} ${semPreco===1?'vendida':'vendidas'} sem valor pago: o lucro e o imposto estão maiores do que deveriam`:'',
     g.falta||'',
   ].filter(Boolean);
+  const semP=r.vendido.filter(p=>p.semPreco&&taxPagaImposto(p));
+  window.__relCache.tax_sempreco={title:'Sem valor pago',subtitle:'Toque na peça e depois em Editar item',items:semP,un:['peça','peças'],renderItem:p=>linhaPecaAno(p,'pago')};
   return `
     ${avisos.map(a=>`<div class="notice">${a}</div>`).join('')}
+    ${semP.length?`<div class="notice toca" onclick="openRelList('tax_sempreco')"><div>${pecasTxt(semP.length)} ${semP.length===1?'vendida':'vendidas'} sem valor pago: o lucro e o imposto estão maiores do que deveriam.<br><b>${semP.slice(0,4).map(p=>p.sku).join(' · ')}${semP.length>4?` e mais ${semP.length-4}`:''}</b></div>${ico('chev')}</div>`:''}
     <div class="mgrid">
       <div class="metric hero"><div class="mlbl">Separar pro imposto</div><div class="mval">${fm(imp.total)}</div><div class="msub">${pctLucro.toFixed(0)}% do lucro</div></div>
       <div class="metric hero"><div class="mlbl">Net de ${ano}</div><div class="mval ${sinal(c.net)}">${fm(c.net)}</div><div class="msub">Lucro já sem o imposto</div></div>
