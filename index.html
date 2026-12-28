@@ -411,7 +411,7 @@ document.addEventListener('touchmove', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '76';
+const APP_VERSION = '77';
 const APP_VERSION_DATE = '2026-12-28';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
@@ -1336,7 +1336,7 @@ function pecasPorAno(){
       // Data de compra depois da venda é erro de digitação: conta no ano da venda
       compra:venda&&venda<compra?venda:compra, venda, vendido:v?parseFloat(v.valorVendido)||0:0, emb:v?getEmbDe(v):0, dataVenda:v?v.dataVenda||'':'',
       // Descontos da plataforma antes de cair na conta: só a tela Taxes usa. "vendido" já é sem eles
-      plat:v?v.plataforma||'':'', pgto:v?v.formaPgto||'':'', taxa:v?parseFloat(v.taxa)||0:0, frete:v?parseFloat(v.frete)||0:0, semTaxa:!v||v.taxa==null};
+      plat:v?v.plataforma||'':'', pgto:v?v.formaPgto||'':'', taxa:v?parseFloat(v.taxa)||0:0, frete:v?parseFloat(v.frete)||0:0, semTaxa:!v||v.taxa==null, proprio:i.localCompra==='Próprio'};
   });
   lotes.forEach(({l,pago,n})=>{
     const resto=(parseFloat(l.valorTotal)||0)-pago, faltam=Math.max(0,loteEfetivas(l)-n);
@@ -3397,7 +3397,12 @@ const TAX_REGRAS={
 };
 const TAX_PESSOAS=['Gigi','PV'];
 let taxAba='conta', taxAno=null;   // taxAno null = a lista de anos
-function taxCfg(){ const c=S.config.impostos||{}; return {anos:c.anos||{}, pessoas:c.pessoas||{}}; }
+function taxCfg(){ const c=S.config.impostos||{}; return {anos:c.anos||{}, pessoas:c.pessoas||{}, proprio:c.proprio||{}}; }
+// Só a linha dos impostos: as outras listas da config não mudaram
+function pushTaxCfg(novo){ S.config.impostos={...taxCfg(),...novo}; saveL(); return pushUpsert('config',[{chave:'impostos',valores:JSON.stringify(S.config.impostos)}]); }
+// Coisa pessoal vendida por menos do que custou não paga imposto. Fica fora, a menos que o valor pago mostre
+// que deu lucro; o que for marcado à mão na lista (config.impostos.proprio[sku]) vale mais
+function taxPagaImposto(p){ return !p.proprio||(taxCfg().proprio[p.sku]??(!p.semPreco&&p.vendido>p.pago)); }
 function taxPessoa(plat){ const p=taxCfg().pessoas[plat]; return TAX_PESSOAS.includes(p)?p:TAX_PESSOAS[0]; }
 // Regras do ano já com os ajustes. Situação e renda valem pros anos seguintes até alguém mudar
 function taxRegras(ano, situacao){
@@ -3432,13 +3437,22 @@ function contaTaxes(ano){
   const r=contaAno(ano), g=taxRegras(ano), soma=(a,f)=>a.reduce((s,x)=>s+f(x),0);
   const viagens=S.milhas.filter(m=>String(m.data).slice(0,4)===ano);
   const c={r,g,viagens};
-  c.taxa=soma(r.vendido,p=>p.taxa); c.frete=soma(r.vendido,p=>p.frete);
+  // Por plataforma: o total do ano digitado vale no lugar da soma das vendas
+  const tot=(taxCfg().anos[ano]||{}).taxas||{}, plats=new Map();
+  r.vendido.forEach(p=>{ const k=p.plat||'Sem plataforma'; if(!plats.has(k)) plats.set(k,[]); plats.get(k).push(p); });
+  c.plats=[...plats].map(([nome,ps])=>{ const t=tot[nome]||{}, soTaxa=soma(ps,p=>p.taxa), soFrete=soma(ps,p=>p.frete), vendas=soma(ps,p=>p.vendido);
+    const taxa=t.taxa??soTaxa, frete=t.frete??soFrete;
+    return {nome,ps,t,soTaxa,soFrete,vendas,taxa,frete,gross:vendas+taxa+frete,
+      semTaxa:t.taxa!=null?0:ps.filter(p=>!taxDireta(p)&&p.semTaxa).length}; }).sort((a,b)=>b.gross-a.gross);
+  c.taxa=soma(c.plats,p=>p.taxa); c.frete=soma(c.plats,p=>p.frete);
   c.gross=r.vendas+c.taxa+c.frete;
   c.milhas=soma(viagens,m=>parseFloat(m.milhas)||0); c.descMilhas=soma(viagens,m=>taxMilhaValor(m,g));
-  c.base=r.lucro-c.descMilhas;
+  c.proprias=r.vendido.filter(p=>p.proprio); c.fora=c.proprias.filter(p=>!taxPagaImposto(p));
+  c.lucroFora=soma(c.fora,p=>p.vendido-p.pago);
+  c.base=r.lucro-c.lucroFora-c.descMilhas;
   c.imp=taxImposto(c.base,g);
   c.net=r.lucro-c.imp.total;   // milha abate imposto, mas não é dinheiro que saiu
-  c.semTaxa=r.vendido.filter(p=>!taxDireta(p)&&p.semTaxa).length;
+  c.semTaxa=soma(c.plats,p=>p.semTaxa);
   c.diretas=r.vendido.filter(taxDireta);
   return c;
 }
@@ -3466,7 +3480,7 @@ function taxLinha(l,sub,v,cls,on,tot){ return `<div class="ln ${tot?'tot':''} ${
 function renderTaxConta(){
   const ano=taxAno, c=contaTaxes(ano), {r,g,imp}=c, abre=listasAno(r,ano,'Estoque'), linha=taxLinha, sinal=v=>v>=0?'pos':'neg';
   const cem=r.vendas>0?imp.total/r.vendas*100:0, pctLucro=c.base>0?imp.total/c.base*100:0;
-  const semPreco=r.vendido.filter(p=>p.semPreco).length, prox=Number(ano)+1;
+  const semPreco=r.vendido.filter(p=>p.semPreco&&taxPagaImposto(p)).length, prox=Number(ano)+1;
   const lista=(k,title,items)=>{
     if(!items.length) return '';
     window.__relCache['tax_'+k]={title,subtitle:fm(items.reduce((s,p)=>s+p.vendido,0)),n:items.length,un:['peça','peças'],
@@ -3474,9 +3488,8 @@ function renderTaxConta(){
     return `onclick="openRelList('tax_${k}')"`;
   };
   const pessoas=TAX_PESSOAS.map(nome=>{
-    const ps=r.vendido.filter(p=>taxPessoa(p.plat)===nome), plats={};
-    ps.forEach(p=>{ const k=p.plat||'Sem plataforma'; plats[k]=(plats[k]||0)+p.vendido+p.taxa+p.frete; });
-    return {nome,ps,plats:Object.entries(plats).sort((a,b)=>b[1]-a[1]),tot:ps.reduce((s,p)=>s+p.vendido+p.taxa+p.frete,0)};
+    const ps=c.plats.filter(p=>taxPessoa(p.nome)===nome);
+    return {nome,plats:ps,ps:ps.flatMap(p=>p.ps),tot:ps.reduce((s,p)=>s+p.gross,0)};
   }).filter(p=>p.ps.length);
   const totDir=c.diretas.reduce((s,p)=>s+p.vendido,0);
   const avisos=[
@@ -3494,8 +3507,8 @@ function renderTaxConta(){
     <p class="stitle">Do gross ao lucro</p>
     <div class="card conta">
       ${linha('Gross',c.semTaxa?`${c.semTaxa===1?'1 venda':c.semTaxa+' vendas'} sem taxa lançada`:'O que os compradores pagaram',fm(c.gross))}
-      ${linha('Taxas das plataformas','','− '+fm(c.taxa),'neg')}
-      ${linha('Frete descontado','','− '+fm(c.frete),'neg')}
+      ${linha('Taxas das plataformas',c.taxa?'':'Toque para lançar o total do ano','− '+fm(c.taxa),'neg',c.plats.length?'onclick="openTaxasModal()"':'')}
+      ${linha('Frete descontado','','− '+fm(c.frete),'neg',c.plats.length?'onclick="openTaxasModal()"':'')}
       ${linha('Caiu na conta',pecasTxt(r.vendido.length),fm(r.vendas),'',abre.vendas)}
       ${linha('Custo das peças vendidas','','− '+fm(r.custo),'neg',abre.custo)}
       ${linha('Custos fixos','','− '+fm(r.totFixos),'neg',abre.fixos)}
@@ -3505,6 +3518,7 @@ function renderTaxConta(){
     <p class="stitle">Imposto estimado</p>
     <div class="card conta">
       ${linha('Lucro do ano','',fm(r.lucro))}
+      ${c.proprias.length?linha('Peças pessoais',c.fora.length===c.proprias.length?`${pecasTxt(c.fora.length)} fora do imposto`:`${c.fora.length} de ${pecasTxt(c.proprias.length)} fora do imposto`,(c.lucroFora<0?'+ ':'− ')+fm(Math.abs(c.lucroFora)),c.lucroFora<0?'':'neg','onclick="openPropriasModal()"'):''}
       ${linha('Milhas da loja',c.milhas.toLocaleString('pt-BR')+' milhas','− '+fm(c.descMilhas),'neg',`onclick="taxAba='milhas';render();window.scrollTo(0,0)"`)}
       ${linha('Lucro que paga imposto','',fm(c.base),sinal(c.base))}
       ${linha('Self-employment','Social Security e Medicare',fm(imp.se))}
@@ -3514,7 +3528,7 @@ function renderTaxConta(){
     </div>
     ${pessoas.length?`<p class="stitle">Gross por pessoa</p>
     <div class="card conta">
-      ${pessoas.map(p=>linha(p.nome,p.plats.map(([k,v])=>`${esc(k)} ${fm(v)}`).join(' · '),fm(p.tot),'',lista('p_'+p.nome,'Vendas · '+p.nome,p.ps))).join('')}
+      ${pessoas.map(p=>linha(p.nome,p.plats.map(x=>`${esc(x.nome)} ${fm(x.gross)}`).join(' · '),fm(p.tot),'',lista('p_'+p.nome,'Vendas · '+p.nome,p.ps))).join('')}
     </div>`:''}
     <p class="stitle">Vendas em pessoa</p>
     <div class="card conta">
@@ -3522,6 +3536,61 @@ function renderTaxConta(){
     </div>
     <p class="nota" style="text-align:left">Nessas vendas ninguém recolheu sales tax por vocês. Confirme com um contador se precisam de retail license em SC. Esse sales tax não está no imposto acima.</p>
     <p class="nota" style="text-align:left">Estimativa só da loja: as outras rendas da casa têm o imposto delas. Parcelas federais de ${ano}: 15/04, 15/06, 15/09 e 15/01/${String(prox).slice(2)} (se cair em fim de semana ou feriado, passa pro próximo dia útil).</p>`;
+}
+// ── Taxas e frete do ano, por plataforma ──
+function openTaxasModal(){
+  const c=contaTaxes(taxAno), campo=(p,k,so)=>`<input type="number" inputmode="decimal" class="tx-tot" data-plat="${esc(p.nome)}" data-k="${k}" value="${p.t[k]??''}" placeholder="${so?so.toFixed(2):'0.00'}" min="0" step="0.01"/>`;
+  document.getElementById('mc').innerHTML=`
+    <div class="mbg" onclick="if(event.target===this)fecharModal()">
+      <div class="modal">
+        <div class="mhdr"><h2>Taxas e frete de ${taxAno}</h2><button class="fechar" onclick="fecharModal()">Fechar</button></div>
+        <p class="msub" style="margin-bottom:14px">Copie os totais do relatório anual de cada plataforma. O total vale no lugar das taxas lançadas venda a venda; vazio volta a somar as vendas. Não inclua o que já está em Gastos, como a mensalidade do eBay.</p>
+        ${c.plats.map(p=>`
+        <p style="font-size:14px;font-weight:600;margin-bottom:6px">${esc(p.nome)} <span style="font-weight:400;color:var(--text2)">· caiu ${fm(p.vendas)}</span></p>
+        <div class="form-row">
+          <div><label>Taxas ($)</label>${campo(p,'taxa',p.soTaxa)}</div>
+          <div><label>Frete ($)</label>${campo(p,'frete',p.soFrete)}</div>
+        </div>`).join('')}
+        <button class="btn btn-primary" style="width:100%;margin-top:4px" onclick="saveTaxas()">Salvar</button>
+      </div>
+    </div>`;
+}
+async function saveTaxas(){
+  const cfg=taxCfg(), meu=cfg.anos[taxAno]||{}, taxas=JSON.parse(JSON.stringify(meu.taxas||{}));
+  for(const el of document.querySelectorAll('.tx-tot')){
+    const {plat,k}=el.dataset, v=parseFloat(el.value);
+    if(v<0){ toast('As taxas não podem ser negativas','error'); return; }
+    taxas[plat]=taxas[plat]||{};
+    if(isNaN(v)) delete taxas[plat][k]; else taxas[plat][k]=v;
+    if(!Object.keys(taxas[plat]).length) delete taxas[plat];
+  }
+  const res=pushTaxCfg({anos:{...cfg.anos,[taxAno]:{...meu,taxas}}});
+  cm(); render();
+  avisar(await res,'Taxas e frete salvos');
+}
+// ── Peças pessoais (local de compra "Próprio") ──
+function openPropriasModal(){
+  const ps=[...contaTaxes(taxAno).proprias].sort((a,b)=>b.vendido-a.vendido);
+  document.getElementById('mc').innerHTML=`
+    <div class="mbg" onclick="if(event.target===this)fecharModal()">
+      <div class="modal">
+        <div class="mhdr"><h2>Peças pessoais</h2><button class="fechar" onclick="fecharModal()">Fechar</button></div>
+        <p class="msub" style="margin-bottom:10px">São as de local de compra "Próprio". Coisa de uso pessoal vendida por menos do que custou não paga imposto. Marque só as que foram vendidas por <b>mais</b> do que custaram.</p>
+        ${ps.map(p=>`<label class="t5row" style="cursor:pointer;margin:0">
+          <div style="flex:1;min-width:0"><div class="iname" style="font-size:14px">${esc(p.nome)}</div><div class="isub"><span>Vendida por ${fm(p.vendido)}</span><span>${p.semPreco?'Sem valor pago':'Custou '+fm(p.pago)}</span></div></div>
+          <input type="checkbox" class="tx-prop" data-sku="${esc(p.sku)}" ${taxPagaImposto(p)?'checked':''} aria-label="Paga imposto" style="width:22px;height:22px;margin:0;flex-shrink:0;accent-color:var(--pink-400)"/>
+        </label>`).join('')}
+        <button class="btn btn-primary" style="width:100%;margin-top:14px" onclick="saveProprias()">Salvar</button>
+      </div>
+    </div>`;
+}
+async function saveProprias(){
+  const proprio={...taxCfg().proprio}, pecas=new Map(contaTaxes(taxAno).proprias.map(p=>[p.sku,p]));
+  // Guarda só o que foi mudado à mão: o resto continua seguindo o valor pago
+  document.querySelectorAll('.tx-prop').forEach(el=>{ const p=pecas.get(el.dataset.sku); if(p&&el.checked!==taxPagaImposto(p)) proprio[p.sku]=el.checked; });
+  const res=pushTaxCfg({proprio});
+  cm(); render();
+  avisar(await res,'Peças pessoais salvas');
 }
 // ── Milhas ──
 function renderTaxMilhas(){
@@ -3620,10 +3689,7 @@ async function saveTaxAjustes(){
   const r=parseFloat(document.getElementById('tx_renda').value), cfg=taxCfg(), pessoas={...cfg.pessoas};
   if(r<0){ toast('A renda não pode ser negativa','error'); return; }
   document.querySelectorAll('.tx-plat').forEach(s=>{ pessoas[s.dataset.plat]=s.value; });
-  S.config.impostos={anos:{...cfg.anos,[taxAno]:{situacao,renda:isNaN(r)?null:r,ajustes}},pessoas};
-  saveL();
-  // Só esta linha da config: as outras listas não mudaram
-  const res=pushUpsert('config',[{chave:'impostos',valores:JSON.stringify(S.config.impostos)}]);
+  const res=pushTaxCfg({anos:{...cfg.anos,[taxAno]:{...cfg.anos[taxAno],situacao,renda:isNaN(r)?null:r,ajustes}},pessoas});
   taxAba='conta'; render(); window.scrollTo(0,0);
   avisar(await res,'Ajustes salvos');
 }
