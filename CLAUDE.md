@@ -66,7 +66,7 @@ Estado lido do localStorage na inicialização, sobrescrito pelo Supabase após 
 - **Inventário**: CRUD de itens comprados, filtros por status/categoria/sexo, ordenação, badge de retornável
 - **Listagem**: anúncios em eBay/Marketplace/Depop/Vinted, rastreio de envio (USPS/UPS/FedEx/DHL)
 - **Lotes** (menu Mais): compra de N peças por um valor total; custo por peça fixo (total ÷ qtd), peça não lançada (defeito/uso próprio) só deixa o lote incompleto. Editar o lote regrava `valorPago` das peças via PATCH. No Dashboard, o lote entra no custo de mercadoria pelo valorTotal inteiro desde a criação
-- **Calendário** (menu Mais): vendas por dia; no topo, `vendidas/compradas` são as peças compradas naquele mês (por `pecasPorAno`, lote pela data do lote) e quantas delas já foram vendidas, em qualquer mês
+- **Calendário** (menu Mais): vendas por dia; a barra no topo mostra as peças compradas naquele mês (por `pecasPorAno`, lote pela data do lote) e quantas delas já foram vendidas, em qualquer mês
 - **Gastos**: custos fixos únicos + insumos com controle de estoque e média ponderada de custo
 - **Relatórios**: performance, padrões por categoria/sexo/plataforma/local, sazonalidade, retornáveis
 - **Config**: listas configuráveis sincronizadas com Supabase
@@ -110,4 +110,4 @@ Sem build, sem `npm install`, sem servidor necessário.
 
 ## Versão atual
 
-`APP_VERSION = '72'` (definido no JS, exibido em Configurações)
+`APP_VERSION = '73'` (definido no JS, exibido em Configurações)

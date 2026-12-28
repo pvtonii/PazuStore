@@ -73,6 +73,11 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden;}
 .cal-arrow:active{background:var(--pink-50);}
 .cal-title{font-size:16px;font-weight:500;color:var(--text);text-transform:capitalize;}
 .cal-sub{font-size:12px;color:var(--text2);margin-top:2px;}
+.cal-pecas{margin:0 0 12px;font-size:12px;color:var(--text2);}
+.cal-pecas-l{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;}
+.cal-pecas b{font-weight:600;color:var(--text);}
+.cal-prog{height:6px;border-radius:3px;background:var(--pink-100);overflow:hidden;}
+.cal-prog i{display:block;height:100%;border-radius:3px;background:var(--pink-600);}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
 .cal-dow{font-size:11px;color:var(--text2);text-align:center;padding:4px 0;font-weight:500;}
 .cal-day{min-height:56px;border-radius:8px;padding:5px 2px;text-align:center;background:var(--bg);min-width:0;}
@@ -403,7 +408,7 @@ document.addEventListener('touchmove', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '72';
+const APP_VERSION = '73';
 const APP_VERSION_DATE = '2026-12-28';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
@@ -2605,10 +2610,14 @@ function renderCal(){
       <button class="cal-arrow" onclick="calNav(-1)">‹</button>
       <div style="text-align:center">
         <div class="cal-title">${titulo}</div>
-        <div class="cal-sub">${totCount} ${totCount===1?'venda':'vendas'} · ${fm(totValor)}${compradas?` // <span style="white-space:nowrap">${jaVendidas}/${compradas} ${compradas===1?'peça':'peças'}</span>`:''}</div>
+        <div class="cal-sub">${totCount} ${totCount===1?'venda':'vendas'} · ${fm(totValor)}</div>
       </div>
       <button class="cal-arrow" onclick="calNav(1)">›</button>
     </div>
+    ${compradas?`<div class="cal-pecas">
+      <div class="cal-pecas-l"><span><b>${compradas}</b> ${compradas===1?'peça comprada':'peças compradas'}</span><span><b>${jaVendidas}</b> já ${jaVendidas===1?'vendida':'vendidas'}</span></div>
+      <div class="cal-prog"><i style="width:${jaVendidas/compradas*100}%"></i></div>
+    </div>`:''}
     <div class="cal-grid">
       ${['D','S','T','Q','Q','S','S'].map(w=>`<div class="cal-dow">${w}</div>`).join('')}
       ${cells}
