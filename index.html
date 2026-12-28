@@ -411,7 +411,7 @@ document.addEventListener('touchmove', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '75';
+const APP_VERSION = '76';
 const APP_VERSION_DATE = '2026-12-28';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
@@ -1147,6 +1147,7 @@ function getSV(sku){
 function go(t){
   closeMaisDrawer();
   if(t==='anos') anoAberto=null;
+  if(t==='taxes'){ taxAno=null; taxAba='conta'; }
   tab=t;
   // "Mais" tab: ativa quando estamos em gastos, relatorios ou config (filhos do drawer)
   document.querySelectorAll('.tab').forEach(el=>{
@@ -3395,7 +3396,7 @@ const TAX_REGRAS={
     solteiro:{ded:16600,f12:12800,f22:52025,f24:109125,scDed:15000,scIni:40000,scFaixa:55000} },
 };
 const TAX_PESSOAS=['Gigi','PV'];
-let taxAba='conta', taxAno=null;
+let taxAba='conta', taxAno=null;   // taxAno null = a lista de anos
 function taxCfg(){ const c=S.config.impostos||{}; return {anos:c.anos||{}, pessoas:c.pessoas||{}}; }
 function taxPessoa(plat){ const p=taxCfg().pessoas[plat]; return TAX_PESSOAS.includes(p)?p:TAX_PESSOAS[0]; }
 // Regras do ano já com os ajustes. Situação e renda valem pros anos seguintes até alguém mudar
@@ -3441,15 +3442,25 @@ function contaTaxes(ano){
   c.diretas=r.vendido.filter(taxDireta);
   return c;
 }
+function abrirTaxAno(a){ taxAno=a; taxAba='conta'; render(); window.scrollTo(0,0); }
 function renderTaxes(){
-  const anos=anosComDados(); S.milhas.forEach(m=>{ const a=String(m.data).slice(0,4); if(!anos.includes(a)) anos.push(a); });
-  anos.sort().reverse();
-  if(!anos.includes(taxAno)) taxAno=anoAtual();
+  if(!taxAno) return renderTaxAnos();
   const aba=(k,i,l)=>`<button class="chip ${taxAba===k?'active':''}" onclick="taxAba='${k}';render()">${ico(i)}${l}</button>`;
   return `
+    <button class="volta" onclick="abrirTaxAno(null)">${ico('chev',18)}Taxes</button>
+    <p class="stitle" style="font-size:22px">${taxAno}</p>
     <div class="frow fit" style="margin-bottom:14px">${aba('conta','money','Conta')}${aba('milhas','pin','Milhas')}${aba('ajustes','pencil','Ajustes')}</div>
-    ${anos.length>1?`<div class="frow">${anos.map(a=>`<button class="chip ${a===taxAno?'active':''}" onclick="taxAno='${a}';render()">${a}</button>`).join('')}</div>`:''}
     ${taxAba==='milhas'?renderTaxMilhas():taxAba==='ajustes'?renderTaxAjustes():renderTaxConta()}`;
+}
+// Entrada: um ano por linha, com o corrente em cima. Ano que só tem viagem lançada também aparece
+function renderTaxAnos(){
+  const anos=[...new Set([...anosComDados(),...S.milhas.map(m=>String(m.data).slice(0,4))])].sort().reverse();
+  return `
+    <p class="stitle">Escolha o ano</p>
+    <div class="card conta">${anos.map(a=>{ const c=contaTaxes(a); return `
+      <div class="ln toca" onclick="abrirTaxAno('${a}')"><div><div class="l">${a}${a===anoAtual()?' · em andamento':''}</div><div class="msub">Net ${fm(c.net)}</div></div><div style="flex:none;text-align:right"><span class="v">${fm(c.imp.total)}</span><div class="msub">imposto</div></div>${ico('chev')}</div>`; }).join('')}
+    </div>
+    <p class="nota">Cada ano novo entra aqui sozinho.</p>`;
 }
 function taxLinha(l,sub,v,cls,on,tot){ return `<div class="ln ${tot?'tot':''} ${on?'toca':''}" ${on||''}><div><div class="l">${l}</div>${sub?`<div class="msub">${sub}</div>`:''}</div><span class="v ${cls||''}">${v}</span>${on?ico('chev'):'<i></i>'}</div>`; }
 function renderTaxConta(){
