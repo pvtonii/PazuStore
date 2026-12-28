@@ -73,7 +73,10 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden;}
 .cal-arrow:active{background:var(--pink-50);}
 .cal-title{font-size:16px;font-weight:500;color:var(--text);text-transform:capitalize;}
 .cal-sub{font-size:12px;color:var(--text2);margin-top:2px;}
-.cal-pecas{margin:0 0 12px;font-size:12px;color:var(--text2);}
+.cal-pecas{margin:-6px -8px 6px;padding:6px 8px;border-radius:8px;font-size:12px;color:var(--text2);cursor:pointer;}
+.cal-pecas:active{background:var(--pink-50);}
+.cal-pecas-r{display:flex;align-items:center;gap:3px;}
+.t5row.vendida>div{opacity:.5;}
 .cal-pecas-l{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;}
 .cal-pecas b{font-weight:600;color:var(--text);}
 .cal-prog{height:6px;border-radius:3px;background:var(--pink-100);overflow:hidden;}
@@ -408,7 +411,7 @@ document.addEventListener('touchmove', function(e){
 }, {passive:false});
 
 // ── STATE ──────────────────────────────────────────────────
-const APP_VERSION = '73';
+const APP_VERSION = '74';
 const APP_VERSION_DATE = '2026-12-28';
 document.getElementById('verLabel').textContent = 'v'+APP_VERSION;
 // Key pública: sozinha não lê nem grava nada. O acesso vem do login + tabela members (supabase/auth.sql)
@@ -2562,6 +2565,15 @@ function calRecordesHtml(sold){
     ${card('cal_rseq','Maior sequência',nd(r.seq.n),`seguidos, ${fm(r.seq.valor)}`)}
   </div>`;
 }
+// Peça comprada no mês: em estoque mostra o que custou; vendida fica apagada, com a data e o valor da venda
+function linhaCompraMes(p){
+  const sub=p.lote?`<span>Lote · ${p.n} ${p.n===1?'peça não lançada':'peças não lançadas'}</span>`
+    :`<span>${p.sku}</span><span>${p.venda?'Vendida em '+fd(p.dataVenda):'Comprada em '+fd(p.dataCompra)}</span>`;
+  return `<div class="t5row ${p.lote?'':'rel-row'} ${p.venda?'vendida':''}" ${p.lote?'':`onclick="cm();openItemDetail('${p.sku}')"`}>
+    <div style="flex:1;min-width:0"><div class="iname" style="font-size:14px">${esc(p.nome)}</div><div class="isub">${sub}</div></div>
+    <div style="font-size:14px;font-weight:600;flex-shrink:0">${p.venda?fm(p.vendido):p.semPreco?'Sem preço':fm(p.pago)}</div>
+  </div>`;
+}
 function renderCal(){
   const [y,m]=calMes.split('-').map(Number);
   const porDia={};
@@ -2576,11 +2588,15 @@ function renderCal(){
   });
   const titulo=new Date(y,m-1,1).toLocaleDateString('pt-BR',{month:'long'})+' '+y;
   // Peças compradas neste mês e quantas delas já saíram, não importa em que mês foram vendidas
-  let compradas=0, jaVendidas=0;
-  pecasPorAno().forEach(p=>{
-    if(p.dataCompra.slice(0,7)!==calMes) return;
-    compradas+=p.n; if(p.venda) jaVendidas+=p.n;
-  });
+  const doMes=pecasPorAno().filter(p=>p.n&&p.dataCompra.slice(0,7)===calMes);
+  const vendidas=doMes.filter(p=>p.venda).sort((a,b)=>b.dataVenda.localeCompare(a.dataVenda));
+  const estoque=doMes.filter(p=>!p.venda).sort((a,b)=>(a.lote?1:0)-(b.lote?1:0)||a.dataCompra.localeCompare(b.dataCompra));
+  const compradas=doMes.reduce((t,p)=>t+p.n,0), jaVendidas=vendidas.length;
+  window.__relCache.cal_compras={
+    title:'Compradas em '+titulo,
+    subtitle:`${compradas-jaVendidas} em estoque · ${jaVendidas} ${jaVendidas===1?'vendida':'vendidas'}`,
+    n:compradas, un:['peça','peças'], items:[...estoque,...vendidas], renderItem:linhaCompraMes,
+  };
   const primeiroDow=new Date(y,m-1,1).getDay();
   const nDias=new Date(y,m,0).getDate();
   const hoje=new Date(), hojeD=(hoje.getFullYear()===y&&hoje.getMonth()===m-1)?hoje.getDate():0;
@@ -2614,8 +2630,8 @@ function renderCal(){
       </div>
       <button class="cal-arrow" onclick="calNav(1)">›</button>
     </div>
-    ${compradas?`<div class="cal-pecas">
-      <div class="cal-pecas-l"><span><b>${compradas}</b> ${compradas===1?'peça comprada':'peças compradas'}</span><span><b>${jaVendidas}</b> já ${jaVendidas===1?'vendida':'vendidas'}</span></div>
+    ${compradas?`<div class="cal-pecas" onclick="openRelList('cal_compras')">
+      <div class="cal-pecas-l"><span><b>${compradas}</b> ${compradas===1?'peça comprada':'peças compradas'}</span><span class="cal-pecas-r"><span><b>${jaVendidas}</b> já ${jaVendidas===1?'vendida':'vendidas'}</span>${ico('chev',14)}</span></div>
       <div class="cal-prog"><i style="width:${jaVendidas/compradas*100}%"></i></div>
     </div>`:''}
     <div class="cal-grid">
